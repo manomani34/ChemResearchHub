@@ -355,6 +355,95 @@ public class WorkItemService : IWorkItemService
 
     #endregion
 
+
+
+    public async Task<WorkItemDto?> ChangeAssigneeAsync(
+        int id,
+        string? assignedToUserId,
+        string? changedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var workItem = await _workItemRepository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (workItem is null)
+        {
+            return null;
+        }
+
+        var previousAssigneeId = NormalizeUserId(
+            workItem.AssignedToUserId);
+
+        var newAssigneeId = NormalizeUserId(
+            assignedToUserId);
+
+        if (string.Equals(
+            previousAssigneeId,
+            newAssigneeId,
+            StringComparison.Ordinal))
+        {
+            return await GetByIdAsync(id, cancellationToken);
+        }
+
+        await ValidateAssignedUserAsync(
+            newAssigneeId,
+            cancellationToken);
+
+        // Change only the primary assignee.
+        if (string.IsNullOrWhiteSpace(newAssigneeId))
+        {
+            workItem.Unassign();
+        }
+        else
+        {
+            workItem.AssignTo(newAssigneeId);
+        }
+
+        await _workItemRepository.SaveChangesAsync(
+            cancellationToken);
+
+        await _auditLogService.AddAsync(
+            changedByUserId,
+            "AssigneeChanged",
+            "WorkItem",
+            workItem.Id,
+            string.IsNullOrWhiteSpace(newAssigneeId)
+                ? $"Primary assignee was removed from Work Item '{workItem.Title}'."
+                : $"Primary assignee of Work Item '{workItem.Title}' changed from '{previousAssigneeId ?? "Unassigned"}' to '{newAssigneeId}'.",
+            cancellationToken: cancellationToken);
+
+        _logger.LogInformation(
+            "Work Item primary assignee changed. WorkItemId: {WorkItemId}, PreviousUserId: {PreviousUserId}, NewUserId: {NewUserId}",
+            workItem.Id,
+            previousAssigneeId,
+            newAssigneeId);
+
+        // Send assignment-change notification to the Bale group.
+        if (workItem.BoardColumnId.HasValue)
+        {
+            await NotifyWorkItemEventToBaleAsync(
+                workItem,
+                "WorkItemAssigneeChanged",
+                "تغییر مسئول فعالیت",
+                string.IsNullOrWhiteSpace(newAssigneeId)
+                    ? "👤 مسئول اصلی فعالیت حذف شد."
+                    : "👤 مسئول اصلی فعالیت تغییر کرد.",
+                changedByUserId,
+                cancellationToken);
+        }
+        else
+        {
+            _logger.LogWarning(
+                "Bale assignment notification skipped because Work Item has no BoardColumnId. WorkItemId: {WorkItemId}",
+                workItem.Id);
+        }
+
+        return await GetByIdAsync(id, cancellationToken);
+    }
+
+
+
     public async Task<IReadOnlyList<WorkItemDto>> GetByBoardColumnIdAsync(
         int boardColumnId,
         CancellationToken cancellationToken = default)

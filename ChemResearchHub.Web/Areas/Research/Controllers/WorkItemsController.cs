@@ -457,6 +457,11 @@ public class WorkItemsController : Controller
         workItem.Id,
         cancellationToken);
 
+        var editAuthorization =
+    await _authorizationService.AuthorizeAsync(
+        User,
+        "Permission:WorkItems.Edit");
+
         var model =
             new WorkItemDetailsViewModel
             {
@@ -487,6 +492,7 @@ public class WorkItemsController : Controller
                 CurrentBlock = currentBlock,
                 BlockHistory = blockHistory,
                 MeetingActionItem = meetingActionItem,
+                CanEditWorkItem = editAuthorization.Succeeded,
             };
 
         return View(model);
@@ -1029,5 +1035,143 @@ public class WorkItemsController : Controller
                 projectId,
                 boardId
             });
+    }
+
+    [HttpGet]
+    [Authorize(Policy = "Permission:WorkItems.Edit")]
+    public async Task<IActionResult> GetActiveAssignees(
+    int id,
+    CancellationToken cancellationToken)
+    {
+        var workItem = await _workItemService.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (workItem is null)
+        {
+            return NotFound();
+        }
+
+        var users = await _userService.GetActiveUsersAsync(
+            cancellationToken);
+
+        var result = users
+            .Where(x => x.IsActive)
+            .Select(x => new
+            {
+                id = x.Id,
+                fullName = !string.IsNullOrWhiteSpace(x.FullName)
+                    ? x.FullName
+                    : !string.IsNullOrWhiteSpace(x.Email)
+                        ? x.Email
+                        : x.Id
+            })
+            .OrderBy(x => x.fullName)
+            .ToList();
+
+        return Json(result);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "Permission:WorkItems.Edit")]
+    public async Task<IActionResult> ChangeAssignee(
+    int id,
+    string? assignedToUserId,
+    CancellationToken cancellationToken)
+    {
+        var currentWorkItem = await _workItemService.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (currentWorkItem is null)
+        {
+            return NotFound(new
+            {
+                success = false,
+                message = "Work Item not found."
+            });
+        }
+
+        var previousAssigneeId = currentWorkItem.AssignedToUserId;
+
+        var newAssigneeId = string.IsNullOrWhiteSpace(assignedToUserId)
+            ? null
+            : assignedToUserId.Trim();
+
+        if (string.Equals(
+            previousAssigneeId,
+            newAssigneeId,
+            StringComparison.Ordinal))
+        {
+            return Json(new
+            {
+                success = true,
+                assignedToUserId = currentWorkItem.AssignedToUserId,
+                assignedToUserName = currentWorkItem.AssignedToUserName,
+                message = "No assignment changes were necessary."
+            });
+        }
+
+        try
+        {
+            var changedByUserId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            var updatedWorkItem = await _workItemService.ChangeAssigneeAsync(
+                id,
+                newAssigneeId,
+                changedByUserId,
+                cancellationToken);
+
+            if (updatedWorkItem is null)
+            {
+                return NotFound(new
+                {
+                    success = false,
+                    message = "Work Item not found."
+                });
+            }
+
+            // Create an In-App Work Item alert only for the new primary assignee.
+            // Additional collaborators are intentionally excluded.
+            if (!string.IsNullOrWhiteSpace(newAssigneeId))
+            {
+                await _alertService.CreateForWorkItemAsync(
+                    updatedWorkItem.Id,
+                    newAssigneeId,
+                    Array.Empty<string>(),
+                    cancellationToken);
+
+                var unreadCount = await _alertService.GetUnreadCountAsync(
+                    newAssigneeId,
+                    cancellationToken);
+
+                await _hubContext.Clients
+                    .Group(WorkItemAlertHub.GetUserGroup(newAssigneeId))
+                    .SendAsync(
+                        "UnreadCountChanged",
+                        unreadCount,
+                        cancellationToken);
+            }
+
+            return Json(new
+            {
+                success = true,
+                assignedToUserId = updatedWorkItem.AssignedToUserId,
+                assignedToUserName = updatedWorkItem.AssignedToUserName,
+                message = string.IsNullOrWhiteSpace(newAssigneeId)
+                    ? "Assignee removed successfully."
+                    : "Assignee changed successfully."
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = ex.Message
+            });
+        }
     }
 }

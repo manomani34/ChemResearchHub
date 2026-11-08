@@ -74,4 +74,6 @@ public class WorkItemDetailsViewModel
         = Array.Empty<WorkItemBlockDto>();
 
     public MeetingActionItemDto? MeetingActionItem { get; set; }
+
+    public bool CanEditWorkItem { get; set; }
 }

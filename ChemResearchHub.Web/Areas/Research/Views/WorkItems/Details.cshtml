@@ -1419,26 +1419,32 @@
                         </dd>
 
                         <dt class="col-sm-5">
-                            Assigned To
-                        </dt>
+    Assigned To
+</dt>
 
-                        <dd class="col-sm-7">
+<dd class="col-sm-7">
+    <div class="d-flex flex-column align-items-start gap-2">
 
-                            @if (string.IsNullOrWhiteSpace(
-                                                        Model.AssignedToUserName))
-                            {
-                                <span class="text-muted">
-                                    Unassigned
-                                </span>
-                            }
-                            else
-                            {
-                                <strong>
-                                    @Model.AssignedToUserName
-                                </strong>
-                            }
+        <strong id="currentAssigneeName">
+            @(string.IsNullOrWhiteSpace(Model.AssignedToUserName)
+                ? "Unassigned"
+                : Model.AssignedToUserName)
+        </strong>
 
-                        </dd>
+        @if (Model.CanEditWorkItem)
+        {
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    id="openAssigneeModal"
+                    data-bs-toggle="modal"
+                    data-bs-target="#changeAssigneeModal">
+                <i class="bi bi-person-gear me-1"></i>
+                Change Assignee
+            </button>
+        }
+
+    </div>
+</dd>
 
                         <dt class="col-sm-5">
                             Due Date
@@ -1556,4 +1562,380 @@
 
     </div>
 
+    @if (Model.CanEditWorkItem)
+{
+    <div class="modal fade"
+         id="changeAssigneeModal"
+         tabindex="-1"
+         aria-labelledby="changeAssigneeModalLabel"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content border-0 shadow">
+
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-semibold"
+                            id="changeAssigneeModalLabel">
+                            Change Assignee
+                        </h5>
+
+                        <div class="small text-muted mt-1">
+                            Select the primary person responsible for this work item.
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div id="assigneeModalMessage"
+                         class="alert d-none"
+                         role="alert">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="assigneeUserSelect"
+                               class="form-label fw-semibold">
+                            Active Users
+                        </label>
+
+                        <select id="assigneeUserSelect"
+                                class="form-select">
+                            <option value="">
+                                Loading users...
+                            </option>
+                        </select>
+
+                        <div class="form-text">
+                            Only active users are available for assignment.
+                        </div>
+                    </div>
+
+                    <div class="border rounded p-3 bg-light">
+                        <div class="small text-muted mb-1">
+                            Current Assignee
+                        </div>
+
+                        <div class="fw-semibold"
+                             id="modalCurrentAssignee">
+                            @(string.IsNullOrWhiteSpace(Model.AssignedToUserName)
+                                ? "Unassigned"
+                                : Model.AssignedToUserName)
+                        </div>
+                    </div>
+
+                    <div class="small text-muted mt-3">
+                        Changing the primary assignee will not modify Additional Collaborators.
+                    </div>
+
+                    <form id="changeAssigneeForm">
+                        @Html.AntiForgeryToken()
+                    </form>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-outline-danger me-auto"
+                            id="unassignWorkItemButton">
+                        <i class="bi bi-person-dash me-1"></i>
+                        Unassign
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="assignWorkItemButton">
+                        <i class="bi bi-person-check me-1"></i>
+                        Assign
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
 </div>
+@section Scripts {
+    @if (Model.CanEditWorkItem)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const workItemId = @Model.Id;
+
+            const modalElement =
+                document.getElementById("changeAssigneeModal");
+
+            const selectElement =
+                document.getElementById("assigneeUserSelect");
+
+            const messageElement =
+                document.getElementById("assigneeModalMessage");
+
+            const currentAssigneeElement =
+                document.getElementById("currentAssigneeName");
+
+            const modalCurrentAssigneeElement =
+                document.getElementById("modalCurrentAssignee");
+
+            const assignButton =
+                document.getElementById("assignWorkItemButton");
+
+            const unassignButton =
+                document.getElementById("unassignWorkItemButton");
+
+            const tokenElement =
+                document.querySelector(
+                    '#changeAssigneeForm input[name="__RequestVerificationToken"]'
+                );
+
+            const activeUsersUrl =
+                '@Url.Action("GetActiveAssignees", "WorkItems", new { area = "Research" })';
+
+            const changeAssigneeUrl =
+                '@Url.Action("ChangeAssignee", "WorkItems", new { area = "Research" })';
+
+            let usersLoaded = false;
+            let isSaving = false;
+
+            function showMessage(message, type = "danger") {
+                messageElement.textContent = message;
+                messageElement.className =
+                    `alert alert-${type}`;
+            }
+
+            function clearMessage() {
+                messageElement.textContent = "";
+                messageElement.className = "alert d-none";
+            }
+
+            function setSaving(saving) {
+                isSaving = saving;
+
+                assignButton.disabled = saving;
+                unassignButton.disabled = saving;
+                selectElement.disabled = saving;
+
+                assignButton.innerHTML = saving
+                    ? '<span class="spinner-border spinner-border-sm me-1"></span> Saving...'
+                    : '<i class="bi bi-person-check me-1"></i> Assign';
+
+                unassignButton.disabled =
+                    saving || !selectElement.dataset.currentAssigneeId;
+            }
+
+            async function loadActiveUsers() {
+
+                selectElement.innerHTML =
+                    '<option value="">Loading users...</option>';
+
+                try {
+                    const response = await fetch(
+                        `${activeUsersUrl}?id=${workItemId}`,
+                        {
+                            method: "GET",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error(
+                            "Could not load the active users."
+                        );
+                    }
+
+                    const users = await response.json();
+
+                    selectElement.innerHTML =
+                        '<option value="">Select a user...</option>';
+
+                    users.forEach(user => {
+                        const option =
+                            document.createElement("option");
+
+                        option.value = user.id;
+                        option.textContent = user.fullName;
+
+                        selectElement.appendChild(option);
+                    });
+
+                    usersLoaded = true;
+
+                    const currentAssigneeId =
+                        selectElement.dataset.currentAssigneeId;
+
+                    if (currentAssigneeId) {
+                        selectElement.value = currentAssigneeId;
+                    }
+
+                    unassignButton.disabled =
+                        !currentAssigneeId;
+
+                } catch (error) {
+                    selectElement.innerHTML =
+                        '<option value="">Unable to load users</option>';
+
+                    showMessage(error.message);
+                }
+            }
+
+            async function saveAssignee(userId) {
+
+                if (isSaving)
+                    return;
+
+                clearMessage();
+                setSaving(true);
+
+                try {
+                    const formData = new FormData();
+
+                    formData.append("id", workItemId);
+                    formData.append(
+                        "assignedToUserId",
+                        userId || ""
+                    );
+
+                    formData.append(
+                        "__RequestVerificationToken",
+                        tokenElement.value
+                    );
+
+                    const response = await fetch(
+                        changeAssigneeUrl,
+                        {
+                            method: "POST",
+                            body: formData,
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(
+                            result.message ||
+                            "Could not update the assignee."
+                        );
+                    }
+
+                    const displayName =
+                        result.assignedToUserName || "Unassigned";
+
+                    currentAssigneeElement.textContent =
+                        displayName;
+
+                    modalCurrentAssigneeElement.textContent =
+                        displayName;
+
+                    selectElement.dataset.currentAssigneeId =
+                        result.assignedToUserId || "";
+
+                    showMessage(
+                        result.message ||
+                        "Assignee updated successfully.",
+                        "success"
+                    );
+
+                    unassignButton.disabled =
+                        !result.assignedToUserId;
+
+                    // Close the modal after a short success message.
+                    window.setTimeout(function () {
+                        const modal =
+                            bootstrap.Modal.getInstance(modalElement);
+
+                        if (modal)
+                            modal.hide();
+
+                        clearMessage();
+                    }, 900);
+
+                } catch (error) {
+                    showMessage(error.message);
+                } finally {
+                    setSaving(false);
+                }
+            }
+
+            modalElement.addEventListener(
+                "show.bs.modal",
+                async function () {
+
+                    clearMessage();
+
+                    selectElement.dataset.currentAssigneeId =
+                        '@(Model.AssignedToUserId ?? "")';
+
+                    modalCurrentAssigneeElement.textContent =
+                        currentAssigneeElement.textContent;
+
+                    if (!usersLoaded) {
+                        await loadActiveUsers();
+                    }
+                }
+            );
+
+            selectElement.addEventListener(
+                "change",
+                function () {
+                    clearMessage();
+                }
+            );
+
+            assignButton.addEventListener(
+                "click",
+                function () {
+
+                    const selectedUserId =
+                        selectElement.value;
+
+                    if (!selectedUserId) {
+                        showMessage(
+                            "Please select a user first.",
+                            "warning"
+                        );
+                        return;
+                    }
+
+                    saveAssignee(selectedUserId);
+                }
+            );
+
+            unassignButton.addEventListener(
+                "click",
+                function () {
+
+                    if (!selectElement.dataset.currentAssigneeId)
+                        return;
+
+                    saveAssignee(null);
+                }
+            );
+
+        });
+    </script>
+}
+}
