@@ -79,9 +79,9 @@ using ChemResearchHub.Web.Notifications;
 using ChemResearchHub.Application.Meetings.Interfaces;
 using ChemResearchHub.Application.Meetings.Repositories;
 using ChemResearchHub.Application.Meetings.Services;
-using ChemResearchHub.Infrastructure.Persistence.Repositories;
 using ChemResearchHub.Web.Areas.Research.Hubs;
 using ChemResearchHub.Application.Configuration;
+using System.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -217,6 +217,36 @@ builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProv
 
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddScoped<IRolePermissionService, RolePermissionService>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ILimsTokenService, LimsTokenService>();
+
+builder.Services.AddHttpClient<ILimsApiClient, LimsApiClient>(
+    (serviceProvider, client) =>
+    {
+        var configuration =
+            serviceProvider.GetRequiredService<IConfiguration>();
+
+        var baseUrl =
+            configuration["LimsApi:BaseUrl"];
+
+        if (string.IsNullOrWhiteSpace(baseUrl) ||
+            !Uri.TryCreate(
+                baseUrl,
+                UriKind.Absolute,
+                out var baseAddress))
+        {
+            throw new InvalidOperationException(
+                "LimsApi:BaseUrl must be a valid absolute URL.");
+        }
+
+        client.BaseAddress = baseAddress;
+        client.Timeout = TimeSpan.FromSeconds(30);
+
+        client.DefaultRequestHeaders.Accept.Add(
+            new MediaTypeWithQualityHeaderValue(
+                "application/json"));
+    });
 
 // Bale Account Linking
 builder.Services.AddMemoryCache();

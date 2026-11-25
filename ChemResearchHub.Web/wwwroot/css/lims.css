@@ -1,0 +1,1397 @@
+﻿
+/* =========================================================
+   CHEMRESEARCHHUB - LIMS DESIGN SYSTEM
+   Shared styles for all LIMS pages
+   Lists | Forms | Details | Filters | Tables | Components
+========================================================= */
+
+
+/* =========================================================
+   01. DESIGN TOKENS
+========================================================= */
+
+:root {
+    --lims-primary: #6554e8;
+    --lims-primary-hover: #5544d5;
+    --lims-primary-light: #f0efff;
+    --lims-primary-border: #e5e1ff;
+    --lims-text: #172033;
+    --lims-text-secondary: #596579;
+    --lims-muted: #929bad;
+    --lims-background: #f5f7fb;
+    --lims-surface: #ffffff;
+    --lims-surface-soft: #fafaff;
+    --lims-border: #e7eaf1;
+    --lims-border-strong: #dce1eb;
+    --lims-success: #20a675;
+    --lims-success-bg: #eaf8f1;
+    --lims-success-border: #d3f0e2;
+    --lims-warning: #e9a23b;
+    --lims-warning-bg: #fff5e7;
+    --lims-warning-border: #f8e7c9;
+    --lims-danger: #dc5b68;
+    --lims-danger-bg: #fff0f1;
+    --lims-danger-border: #f8d9dc;
+    --lims-info: #4386d9;
+    --lims-info-bg: #edf5ff;
+    --lims-info-border: #d9e9ff;
+    --lims-radius-sm: 9px;
+    --lims-radius-md: 13px;
+    --lims-radius-lg: 17px;
+    --lims-shadow: 0 5px 20px rgba(28, 39, 70, .035);
+    --lims-shadow-hover: 0 10px 26px rgba(70, 57, 160, .08);
+    --lims-transition: .2s ease;
+}
+
+
+/* =========================================================
+   02. PAGE BASE
+========================================================= */
+
+.lims-page,
+.lims-list-page,
+.lims-form-page,
+.lims-details-page {
+    direction: rtl;
+    width: 100%;
+    color: var(--lims-text);
+    padding-bottom: 30px;
+}
+
+    .lims-page *,
+    .lims-list-page *,
+    .lims-form-page *,
+    .lims-details-page * {
+        box-sizing: border-box;
+    }
+
+    .lims-page a,
+    .lims-list-page a,
+    .lims-form-page a,
+    .lims-details-page a {
+        text-decoration: none;
+    }
+
+    .lims-page button,
+    .lims-list-page button,
+    .lims-form-page button,
+    .lims-details-page button,
+    .lims-page input,
+    .lims-page select,
+    .lims-page textarea,
+    .lims-list-page input,
+    .lims-list-page select,
+    .lims-list-page textarea,
+    .lims-form-page input,
+    .lims-form-page select,
+    .lims-form-page textarea {
+        font-family: inherit;
+    }
+
+
+/* =========================================================
+   03. PAGE HEADER
+========================================================= */
+
+.lims-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.lims-eyebrow {
+    color: var(--lims-primary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.lims-header h1 {
+    margin: 0;
+    color: var(--lims-text);
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.7;
+}
+
+.lims-header p {
+    margin: 8px 0 0;
+    color: var(--lims-muted);
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.lims-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.lims-header-count {
+    min-width: 132px;
+    min-height: 54px;
+    padding: 12px 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid var(--lims-primary-border);
+    border-radius: 15px;
+    background: var(--lims-primary-light);
+    color: var(--lims-primary);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.lims-header-count-number {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   04. SECTION HEADINGS
+========================================================= */
+
+.lims-section-heading,
+.lims-card-heading,
+.lims-table-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.lims-section-heading {
+    margin-bottom: 16px;
+}
+
+    .lims-section-heading h2,
+    .lims-card-heading h2,
+    .lims-table-heading h2 {
+        margin: 0;
+        color: var(--lims-text);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .lims-section-heading p,
+    .lims-card-heading p,
+    .lims-table-heading p {
+        margin: 6px 0 0;
+        color: var(--lims-muted);
+        font-size: 11px;
+        line-height: 1.8;
+    }
+
+.lims-section-total,
+.lims-table-total {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    border-radius: var(--lims-radius-sm);
+    background: var(--lims-primary-light);
+    color: var(--lims-primary);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   05. CARDS
+========================================================= */
+
+.lims-card,
+.lims-table-card,
+.lims-form-card,
+.lims-details-card {
+    overflow: hidden;
+    border: 1px solid var(--lims-border);
+    border-radius: var(--lims-radius-lg);
+    background: var(--lims-surface);
+    box-shadow: var(--lims-shadow);
+}
+
+.lims-card {
+    padding: 22px;
+}
+
+    .lims-card + .lims-card {
+        margin-top: 20px;
+    }
+
+.lims-card-heading {
+    margin-bottom: 20px;
+}
+
+.lims-table-heading {
+    padding: 20px 23px;
+    border-bottom: 1px solid var(--lims-border);
+}
+
+.lims-form-card {
+    padding: 24px;
+}
+
+.lims-details-card {
+    padding: 23px;
+}
+
+
+/* =========================================================
+   06. MODULE CARDS
+========================================================= */
+
+.lims-modules-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.lims-module-card {
+    position: relative;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 21px;
+    overflow: hidden;
+    border: 1px solid var(--lims-border);
+    border-radius: var(--lims-radius-lg);
+    background: var(--lims-surface);
+    color: inherit;
+    box-shadow: var(--lims-shadow);
+    transition: transform var(--lims-transition), border-color var(--lims-transition), box-shadow var(--lims-transition);
+}
+
+    .lims-module-card:hover {
+        transform: translateY(-3px);
+        border-color: #d9d3ff;
+        box-shadow: var(--lims-shadow-hover);
+        color: inherit;
+    }
+
+.lims-module-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 17px;
+    border: 1px solid #ebe8ff;
+    border-radius: 13px;
+    background: #f4f2ff;
+    font-size: 19px;
+}
+
+.lims-module-content {
+    width: 100%;
+    padding-left: 10px;
+}
+
+    .lims-module-content h3 {
+        margin: 0 0 8px;
+        color: #252d40;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .lims-module-content p {
+        margin: 0;
+        color: #8b95a8;
+        font-size: 11px;
+        line-height: 1.9;
+    }
+
+.lims-module-arrow {
+    position: absolute;
+    left: 18px;
+    bottom: 18px;
+    color: #9b91ed;
+    font-size: 16px;
+    transition: transform var(--lims-transition);
+}
+
+.lims-module-card:hover .lims-module-arrow {
+    transform: translateX(-4px);
+}
+
+
+/* =========================================================
+   07. TOOLBAR AND FILTERS
+========================================================= */
+
+.lims-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.lims-toolbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.lims-filter-card {
+    padding: 18px;
+    margin-bottom: 18px;
+    border: 1px solid var(--lims-border);
+    border-radius: var(--lims-radius-lg);
+    background: var(--lims-surface);
+    box-shadow: var(--lims-shadow);
+}
+
+.lims-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    align-items: end;
+}
+
+.lims-filter-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+
+/* =========================================================
+   08. FORMS - LAYOUT
+========================================================= */
+
+.lims-form {
+    width: 100%;
+}
+
+.lims-form-section {
+    padding-bottom: 23px;
+    margin-bottom: 23px;
+    border-bottom: 1px solid var(--lims-border);
+}
+
+    .lims-form-section:last-child {
+        padding-bottom: 0;
+        margin-bottom: 0;
+        border-bottom: 0;
+    }
+
+.lims-form-section-title {
+    margin: 0 0 18px;
+    color: var(--lims-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.lims-form-section-description {
+    margin: -10px 0 18px;
+    color: var(--lims-muted);
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.lims-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 19px 22px;
+}
+
+.lims-form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 19px 22px;
+}
+
+.lims-form-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lims-form-group-full {
+    grid-column: 1 / -1;
+}
+
+
+/* =========================================================
+   09. FORMS - LABELS AND INPUTS
+========================================================= */
+
+.lims-form-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #485368;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lims-required {
+    margin-right: 3px;
+    color: var(--lims-danger);
+}
+
+.lims-input,
+.lims-select,
+.lims-textarea {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 13px;
+    border: 1px solid var(--lims-border-strong);
+    border-radius: var(--lims-radius-sm);
+    outline: none;
+    background: #fff;
+    color: var(--lims-text);
+    font-size: 12px;
+    line-height: 1.8;
+    transition: border-color var(--lims-transition), box-shadow var(--lims-transition), background var(--lims-transition);
+}
+
+    .lims-input::placeholder,
+    .lims-textarea::placeholder {
+        color: #a8afbd;
+    }
+
+    .lims-input:hover,
+    .lims-select:hover,
+    .lims-textarea:hover {
+        border-color: #c8c1f5;
+    }
+
+    .lims-input:focus,
+    .lims-select:focus,
+    .lims-textarea:focus {
+        border-color: var(--lims-primary);
+        box-shadow: 0 0 0 3px rgba(101, 84, 232, .10);
+    }
+
+    .lims-input:disabled,
+    .lims-select:disabled,
+    .lims-textarea:disabled {
+        cursor: not-allowed;
+        background: #f5f6f9;
+        color: #929bad;
+    }
+
+.lims-textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.lims-select {
+    cursor: pointer;
+}
+
+.lims-form-hint {
+    margin-top: 6px;
+    color: var(--lims-muted);
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.lims-form-error,
+.lims-validation-error,
+.lims-field-validation-error {
+    margin-top: 6px;
+    color: var(--lims-danger);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.lims-input.is-invalid,
+.lims-select.is-invalid,
+.lims-textarea.is-invalid,
+.lims-input.input-validation-error,
+.lims-select.input-validation-error,
+.lims-textarea.input-validation-error {
+    border-color: var(--lims-danger);
+    background: #fffafa;
+}
+
+    .lims-input.is-invalid:focus,
+    .lims-select.is-invalid:focus,
+    .lims-textarea.is-invalid:focus {
+        box-shadow: 0 0 0 3px rgba(220, 91, 104, .10);
+    }
+
+
+/* =========================================================
+   10. CHECKBOX AND RADIO
+========================================================= */
+
+.lims-check-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 15px 22px;
+}
+
+.lims-check,
+.lims-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--lims-text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+    .lims-check input,
+    .lims-radio input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--lims-primary);
+        cursor: pointer;
+    }
+
+
+/* =========================================================
+   11. FORM ACTIONS
+========================================================= */
+
+.lims-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--lims-border);
+}
+
+
+/* =========================================================
+   12. BUTTONS
+========================================================= */
+
+.lims-btn {
+    min-height: 39px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--lims-radius-sm);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--lims-transition), border-color var(--lims-transition), color var(--lims-transition), box-shadow var(--lims-transition);
+}
+
+    .lims-btn:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+    }
+
+.lims-btn-primary {
+    border-color: var(--lims-primary);
+    background: var(--lims-primary);
+    color: #fff;
+}
+
+    .lims-btn-primary:hover {
+        border-color: var(--lims-primary-hover);
+        background: var(--lims-primary-hover);
+        color: #fff;
+    }
+
+.lims-btn-secondary {
+    border-color: var(--lims-border-strong);
+    background: #fff;
+    color: var(--lims-text-secondary);
+}
+
+    .lims-btn-secondary:hover {
+        border-color: #c8c1f5;
+        background: #faf9ff;
+        color: var(--lims-primary);
+    }
+
+.lims-btn-outline {
+    border-color: var(--lims-primary-border);
+    background: #fff;
+    color: var(--lims-primary);
+}
+
+    .lims-btn-outline:hover {
+        background: var(--lims-primary-light);
+        color: var(--lims-primary-hover);
+    }
+
+.lims-btn-danger {
+    border-color: var(--lims-danger);
+    background: var(--lims-danger);
+    color: #fff;
+}
+
+    .lims-btn-danger:hover {
+        background: #c84b58;
+        color: #fff;
+    }
+
+.lims-btn-success {
+    border-color: var(--lims-success);
+    background: var(--lims-success);
+    color: #fff;
+}
+
+    .lims-btn-success:hover {
+        background: #168b62;
+        color: #fff;
+    }
+
+.lims-btn-sm {
+    min-height: 31px;
+    padding: 6px 11px;
+    font-size: 10px;
+}
+
+.lims-btn-lg {
+    min-height: 46px;
+    padding: 12px 21px;
+    font-size: 12px;
+}
+
+
+/* =========================================================
+   13. TABLES
+========================================================= */
+
+.lims-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lims-table {
+    width: 100%;
+    min-width: 760px;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--lims-text);
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+    .lims-table thead th {
+        padding: 15px 17px;
+        border-bottom: 1px solid var(--lims-border);
+        background: #fafaff;
+        color: #758099;
+        font-size: 11px;
+        font-weight: 600;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .lims-table tbody td {
+        padding: 17px;
+        border-bottom: 1px solid #edf0f5;
+        background: #fff;
+        color: var(--lims-text-secondary);
+        font-size: 12px;
+        vertical-align: middle;
+    }
+
+    .lims-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .lims-table tbody tr {
+        transition: background var(--lims-transition);
+    }
+
+        .lims-table tbody tr:hover td {
+            background: #fcfbff;
+        }
+
+    .lims-table .lims-table-primary-text {
+        color: #25314a;
+        font-weight: 600;
+    }
+
+    .lims-table .lims-table-secondary-text {
+        display: block;
+        margin-top: 5px;
+        color: var(--lims-muted);
+        font-size: 10px;
+    }
+
+    .lims-table .lims-table-muted {
+        color: #a4adbd;
+    }
+
+.lims-table-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.lims-table-link {
+    color: var(--lims-primary);
+    font-weight: 600;
+}
+
+    .lims-table-link:hover {
+        color: var(--lims-primary-hover);
+    }
+
+
+/* =========================================================
+   14. REFERENCE CODE
+========================================================= */
+
+.lims-reference {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--lims-primary);
+    font-size: 11px;
+    font-weight: 600;
+    direction: ltr;
+    white-space: nowrap;
+}
+
+.lims-reference-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.lims-copy-btn {
+    width: 27px;
+    height: 27px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--lims-primary-border);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--lims-primary);
+    cursor: pointer;
+    transition: var(--lims-transition);
+}
+
+    .lims-copy-btn:hover,
+    .lims-copy-btn.copied {
+        background: var(--lims-primary-light);
+    }
+
+
+/* =========================================================
+   15. STATUS BADGES
+========================================================= */
+
+.lims-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 27px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.lims-badge-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.lims-badge-success {
+    border-color: var(--lims-success-border);
+    background: var(--lims-success-bg);
+    color: var(--lims-success);
+}
+
+.lims-badge-warning {
+    border-color: var(--lims-warning-border);
+    background: var(--lims-warning-bg);
+    color: #d9912d;
+}
+
+.lims-badge-danger {
+    border-color: var(--lims-danger-border);
+    background: var(--lims-danger-bg);
+    color: var(--lims-danger);
+}
+
+.lims-badge-info {
+    border-color: var(--lims-info-border);
+    background: var(--lims-info-bg);
+    color: var(--lims-info);
+}
+
+.lims-badge-neutral {
+    border-color: var(--lims-border);
+    background: #f5f6f9;
+    color: #7d8799;
+}
+
+.lims-badge-primary {
+    border-color: var(--lims-primary-border);
+    background: var(--lims-primary-light);
+    color: var(--lims-primary);
+}
+
+
+/* =========================================================
+   16. ALERTS AND NOTIFICATIONS
+========================================================= */
+
+.lims-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 17px;
+    border: 1px solid var(--lims-border);
+    border-radius: var(--lims-radius-md);
+    background: #fff;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+    .lims-alert strong {
+        display: block;
+        margin-bottom: 3px;
+        font-weight: 700;
+    }
+
+    .lims-alert p {
+        margin: 0;
+    }
+
+.lims-alert-success {
+    border-color: var(--lims-success-border);
+    background: var(--lims-success-bg);
+    color: #25835f;
+}
+
+.lims-alert-warning {
+    border-color: var(--lims-warning-border);
+    background: var(--lims-warning-bg);
+    color: #a8762c;
+}
+
+.lims-alert-danger {
+    border-color: var(--lims-danger-border);
+    background: var(--lims-danger-bg);
+    color: #bd4b58;
+}
+
+.lims-alert-info {
+    border-color: var(--lims-info-border);
+    background: var(--lims-info-bg);
+    color: #3c73b7;
+}
+
+
+/* =========================================================
+   17. EMPTY STATE
+========================================================= */
+
+.lims-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 55px 20px;
+    border: 1px dashed var(--lims-border-strong);
+    border-radius: var(--lims-radius-lg);
+    background: #fff;
+    text-align: center;
+}
+
+.lims-empty-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    border-radius: 18px;
+    background: var(--lims-primary-light);
+    font-size: 27px;
+}
+
+.lims-empty h3 {
+    margin: 0 0 8px;
+    color: var(--lims-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.lims-empty p {
+    max-width: 440px;
+    margin: 0 0 18px;
+    color: var(--lims-muted);
+    font-size: 12px;
+    line-height: 2;
+}
+
+
+/* =========================================================
+   18. PAGINATION
+========================================================= */
+
+.lims-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--lims-border);
+}
+
+.lims-pagination-info {
+    color: var(--lims-muted);
+    font-size: 11px;
+}
+
+.lims-pagination-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.lims-pagination-link {
+    min-width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 9px;
+    border: 1px solid var(--lims-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--lims-text-secondary);
+    font-size: 11px;
+    transition: var(--lims-transition);
+}
+
+    .lims-pagination-link:hover,
+    .lims-pagination-link.active {
+        border-color: var(--lims-primary);
+        background: var(--lims-primary);
+        color: #fff;
+    }
+
+    .lims-pagination-link.disabled {
+        opacity: .45;
+        pointer-events: none;
+    }
+
+
+/* =========================================================
+   19. DETAILS / DEFINITION LIST
+========================================================= */
+
+.lims-details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.lims-detail-item {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--lims-border);
+    border-radius: var(--lims-radius-md);
+    background: #fcfcff;
+}
+
+.lims-detail-label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--lims-muted);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.lims-detail-value {
+    display: block;
+    color: var(--lims-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   20. INFORMATION CARD
+========================================================= */
+
+.lims-info-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 24px;
+    padding: 19px 21px;
+    border: 1px solid #e8e7f5;
+    border-radius: 15px;
+    background: #fafaff;
+}
+
+.lims-info-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #efedff;
+    font-size: 15px;
+}
+
+.lims-info-card h3 {
+    margin: 0 0 7px;
+    color: #34304e;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.lims-info-card p {
+    margin: 0;
+    color: #858da0;
+    font-size: 12px;
+    line-height: 2;
+}
+
+
+/* =========================================================
+   21. FILE UPLOAD
+========================================================= */
+
+.lims-file-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 125px;
+    padding: 20px;
+    border: 1px dashed #cfc9f6;
+    border-radius: var(--lims-radius-md);
+    background: #fcfbff;
+    color: var(--lims-text-secondary);
+    text-align: center;
+    cursor: pointer;
+    transition: var(--lims-transition);
+}
+
+    .lims-file-upload:hover {
+        border-color: var(--lims-primary);
+        background: var(--lims-primary-light);
+    }
+
+.lims-file-upload-icon {
+    font-size: 23px;
+    color: var(--lims-primary);
+}
+
+.lims-file-upload-title {
+    color: var(--lims-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.lims-file-upload-hint {
+    color: var(--lims-muted);
+    font-size: 10px;
+}
+
+.lims-file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 13px;
+}
+
+.lims-file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border: 1px solid var(--lims-border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.lims-file-name {
+    color: var(--lims-text-secondary);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   22. LOADING STATE
+========================================================= */
+
+.lims-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 35px 20px;
+    color: var(--lims-muted);
+    font-size: 12px;
+}
+
+.lims-spinner {
+    width: 19px;
+    height: 19px;
+    border: 2px solid #e7e3ff;
+    border-top-color: var(--lims-primary);
+    border-radius: 50%;
+    animation: lims-spin .7s linear infinite;
+}
+
+@keyframes lims-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* =========================================================
+   23. RESPONSIVE
+========================================================= */
+
+@media (max-width: 1200px) {
+    .lims-modules-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .lims-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lims-details-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 850px) {
+    .lims-modules-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px;
+    }
+
+    .lims-module-card {
+        min-height: 160px;
+        padding: 17px;
+    }
+
+    .lims-form-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .lims-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+        margin-bottom: 25px;
+    }
+
+        .lims-header h1 {
+            font-size: 21px;
+        }
+
+    .lims-header-count {
+        min-height: 45px;
+    }
+
+    .lims-header-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .lims-modules-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .lims-module-card {
+        min-height: 135px;
+    }
+
+    .lims-section-heading,
+    .lims-card-heading,
+    .lims-table-heading {
+        align-items: flex-start;
+    }
+
+    .lims-form-grid,
+    .lims-form-grid-3,
+    .lims-filter-grid,
+    .lims-details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lims-form-card,
+    .lims-card,
+    .lims-details-card {
+        padding: 17px;
+    }
+
+    .lims-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .lims-toolbar-actions {
+        width: 100%;
+    }
+
+        .lims-toolbar-actions .lims-btn {
+            flex: 1;
+        }
+
+    .lims-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+        .lims-form-actions .lims-btn {
+            width: 100%;
+        }
+
+    .lims-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .lims-info-card {
+        padding: 15px;
+    }
+}
+
+
+/* =========================================================
+   LIMS - SVG ICON SYSTEM
+========================================================= */
+
+.lims-module-icon,
+.lims-info-icon {
+    color: #6554e8;
+}
+
+    .lims-module-icon svg {
+        width: 22px;
+        height: 22px;
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .lims-info-icon svg {
+        width: 19px;
+        height: 19px;
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+/* Laboratory Members Actions */
+
+.lims-member-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 240px;
+}
+
+.lims-member-role-form,
+.lims-member-remove-form {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.lims-member-role-select {
+    width: 150px;
+    min-width: 150px;
+    height: 38px;
+    margin: 0;
+}
+
+.lims-member-actions .lims-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+    .lims-member-actions .lims-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+@media (max-width: 768px) {
+    .lims-member-actions {
+        min-width: 0;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .lims-member-role-form,
+    .lims-member-remove-form {
+        width: 100%;
+    }
+
+    .lims-member-role-select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .lims-member-actions .lims-btn {
+        width: 100%;
+    }
+}
+

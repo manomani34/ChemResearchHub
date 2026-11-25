@@ -1,0 +1,134 @@
+﻿@model ChemResearchHub.Web.Models.Lims.EditLaboratoryViewModel
+
+@{
+    ViewData["Title"] = "ویرایش آزمایشگاه";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-form-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">LABORATORY MANAGEMENT</div>
+            <h1>ویرایش آزمایشگاه</h1>
+            <p>اطلاعات آزمایشگاه را ویرایش و ذخیره کنید.</p>
+        </div>
+    </div>
+
+    <div class="lims-toolbar">
+        <div>
+            <a asp-area="Admin"
+               asp-controller="Laboratories"
+               asp-action="Details"
+               asp-route-id="@Model.Id"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به جزئیات آزمایشگاه
+            </a>
+        </div>
+    </div>
+
+    <div class="lims-form-card">
+
+        <form asp-area="Admin"
+              asp-controller="Laboratories"
+              asp-action="Edit"
+              method="post"
+              class="lims-form">
+
+            @Html.AntiForgeryToken()
+
+            <input asp-for="Id" type="hidden" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="lims-alert lims-alert-danger"
+                 role="alert"></div>
+
+            <div class="lims-form-section">
+
+                <h2 class="lims-form-section-title">
+                    اطلاعات اصلی
+                </h2>
+
+                <p class="lims-form-section-description">
+                    نام، کد و توضیحات آزمایشگاه را ویرایش کنید.
+                </p>
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group">
+                        <label asp-for="Name"
+                               class="lims-form-label"></label>
+
+                        <input asp-for="Name"
+                               class="lims-input"
+                               maxlength="150"
+                               autocomplete="off" />
+
+                        <span asp-validation-for="Name"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Code"
+                               class="lims-form-label"></label>
+
+                        <input asp-for="Code"
+                               class="lims-input"
+                               maxlength="30"
+                               dir="ltr"
+                               autocomplete="off" />
+
+                        <span class="lims-form-hint">
+                            کد باید یکتا باشد و فقط از حروف انگلیسی، اعداد، خط تیره و زیرخط تشکیل شود.
+                        </span>
+
+                        <span asp-validation-for="Code"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Description"
+                               class="lims-form-label"></label>
+
+                        <textarea asp-for="Description"
+                                  class="lims-textarea"
+                                  rows="5"
+                                  maxlength="1000"></textarea>
+
+                        <span asp-validation-for="Description"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="lims-form-actions">
+
+                <button type="submit"
+                        class="lims-btn lims-btn-primary lims-btn-lg">
+                    ذخیره تغییرات
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Laboratories"
+                   asp-action="Details"
+                   asp-route-id="@Model.Id"
+                   class="lims-btn lims-btn-secondary lims-btn-lg">
+                    انصراف
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

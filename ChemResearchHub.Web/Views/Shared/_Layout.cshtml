@@ -542,6 +542,23 @@
             <span>داشبورد مدیریت</span>
         </a>
 
+        
+<a asp-area="Admin"
+   asp-controller="Lims"
+   asp-action="Index"
+   class="sidebar-link @(IsActive("Admin", "Lims"))">
+
+    <span class="sidebar-link-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3" />
+            <path d="M8 14h8M10 17h4" />
+        </svg>
+    </span>
+
+    <span>مدیریت آزمایشگاه (LIMS)</span>
+</a>
+
+
         <a asp-area="Admin"
            asp-controller="Reports"
            asp-action="Index"

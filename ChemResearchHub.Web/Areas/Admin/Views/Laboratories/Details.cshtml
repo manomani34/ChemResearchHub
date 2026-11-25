@@ -1,0 +1,371 @@
+﻿@using System.Globalization
+@model ChemResearchHub.Web.Models.Lims.LaboratoryDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات آزمایشگاه";
+
+    var persianCulture = CultureInfo.GetCultureInfo("fa-IR");
+
+    var isActive = Model.Status.Equals(
+        "Active",
+        StringComparison.OrdinalIgnoreCase);
+
+    var isArchived = Model.Status.Equals(
+        "Archived",
+        StringComparison.OrdinalIgnoreCase);
+
+    var statusClass = Model.Status.ToLowerInvariant() switch
+    {
+        "active" => "lims-badge-success",
+        "inactive" => "lims-badge-neutral",
+        "archived" => "lims-badge-warning",
+        _ => "lims-badge-info"
+    };
+
+    var statusText = Model.Status.ToLowerInvariant() switch
+    {
+        "active" => "فعال",
+        "inactive" => "غیرفعال",
+        "archived" => "بایگانی‌شده",
+        _ => Model.Status
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-details-page">
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            <p>@successMessage</p>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <p>@errorMessage</p>
+        </div>
+    }
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">LABORATORY MANAGEMENT</div>
+            <h1>جزئیات آزمایشگاه</h1>
+            <p>مشاهده اطلاعات و مدیریت اعضای آزمایشگاه</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Laboratories"
+               asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="lims-btn lims-btn-primary">
+                ویرایش آزمایشگاه
+            </a>
+
+            <a asp-area="Admin"
+               asp-controller="Laboratories"
+               asp-action="Index"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>خطا</strong>
+                <p>@Model.ErrorMessage</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="lims-details-card">
+
+            <div class="lims-section-heading">
+                <div>
+                    <h2>اطلاعات آزمایشگاه</h2>
+                    <p>مشخصات اصلی آزمایشگاه در سامانه LIMS</p>
+                </div>
+
+                <span class="lims-badge @statusClass">
+                    <span class="lims-badge-dot"></span>
+                    @statusText
+                </span>
+            </div>
+
+            <div class="lims-details-grid">
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">نام آزمایشگاه</span>
+                    <span class="lims-detail-value">@Model.Name</span>
+                </div>
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">کد آزمایشگاه</span>
+                    <span class="lims-detail-value" dir="ltr">@Model.Code</span>
+                </div>
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ ایجاد</span>
+                    <span class="lims-detail-value" dir="ltr">
+                        @Model.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                    </span>
+                </div>
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">آخرین ویرایش</span>
+                    <span class="lims-detail-value" dir="ltr">
+                        @if (Model.UpdatedAt.HasValue)
+                        {
+                            @Model.UpdatedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                        }
+                        else
+                        {
+                            <text>—</text>
+                        }
+                    </span>
+                </div>
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تعداد اعضا</span>
+                    <span class="lims-detail-value">
+                        @Model.Members.Count.ToString("N0", persianCulture)
+                    </span>
+                </div>
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">شناسه آزمایشگاه</span>
+                    <span class="lims-detail-value" dir="ltr">
+                        @Model.Id
+                    </span>
+                </div>
+
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">توضیحات</span>
+                    <span class="lims-detail-value">
+                        @(string.IsNullOrWhiteSpace(Model.Description)
+                            ? "توضیحاتی ثبت نشده است."
+                            : Model.Description)
+                    </span>
+                </div>
+
+            </div>
+        </div>
+
+        @if (isActive)
+        {
+            <div class="lims-details-card">
+                <div class="lims-section-heading">
+                    <div>
+                        <h2>افزودن عضو جدید</h2>
+                        <p>شناسه کاربر و نقش او را برای عضویت در آزمایشگاه وارد کنید.</p>
+                    </div>
+                </div>
+
+                <form asp-area="Admin"
+                      asp-controller="Laboratories"
+                      asp-action="AddMember"
+                      asp-route-id="@Model.Id"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="lims-form-grid">
+
+                        <div class="lims-form-group">
+                            <label for="UserId" class="lims-form-label">
+                                شناسه کاربر
+                            </label>
+
+                            <input type="text"
+                                   id="UserId"
+                                   name="UserId"
+                                   class="lims-input"
+                                   maxlength="256"
+                                   dir="ltr"
+                                   placeholder="User ID"
+                                   required />
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label for="Role" class="lims-form-label">
+                                نقش عضو
+                            </label>
+
+                            <select id="Role"
+                                    name="Role"
+                                    class="lims-input"
+                                    required>
+                                <option value="1">عضو</option>
+                                <option value="2">پژوهشگر</option>
+                                <option value="3">تکنسین</option>
+                                <option value="4">مدیر آزمایشگاه</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="lims-form-actions">
+                        <button type="submit"
+                                class="lims-btn lims-btn-primary">
+                            افزودن عضو
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+
+        <div class="lims-table-card">
+
+            <div class="lims-table-heading">
+                <div>
+                    <h2>اعضای آزمایشگاه</h2>
+                    <p>فهرست کاربران عضو این آزمایشگاه</p>
+                </div>
+
+                <span class="lims-table-total">
+                    @Model.Members.Count.ToString("N0", persianCulture) عضو
+                </span>
+            </div>
+
+            @if (Model.Members.Count == 0)
+            {
+                <div class="lims-empty">
+                    <h3>هنوز عضوی ثبت نشده است</h3>
+                    <p>این آزمایشگاه در حال حاضر عضوی ندارد.</p>
+                </div>
+            }
+            else
+            {
+                <div class="lims-table-wrapper">
+                    <table class="lims-table">
+                        <thead>
+                            <tr>
+                                <th>شناسه کاربر</th>
+                                <th>نقش</th>
+                                <th>تاریخ عضویت</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var member in Model.Members)
+                            {
+                                var roleText = member.Role switch
+                                {
+                                    "Member" => "عضو",
+                                    "Researcher" => "پژوهشگر",
+                                    "Technician" => "تکنسین",
+                                    "LaboratoryManager" => "مدیر آزمایشگاه",
+                                    _ => member.Role
+                                };
+
+                                var roleValue = member.Role switch
+                                {
+                                    "Member" => 1,
+                                    "Researcher" => 2,
+                                    "Technician" => 3,
+                                    "LaboratoryManager" => 4,
+                                    _ => 0
+                                };
+
+                                <tr>
+                                    <td>
+                                        <span class="lims-reference" dir="ltr">
+                                            @member.UserId
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @roleText
+                                    </td>
+
+                                    <td>
+                                        <span dir="ltr">
+                                            @member.JoinedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="lims-member-actions">
+
+                                            @if (isActive)
+                                            {
+                                                <form asp-area="Admin"
+                                                      asp-controller="Laboratories"
+                                                      asp-action="ChangeMemberRole"
+                                                      asp-route-id="@Model.Id"
+                                                      method="post"
+                                                      class="lims-member-role-form">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="userId"
+                                                           value="@member.UserId" />
+
+                                                    <select name="Role"
+                                                            class="lims-input lims-member-role-select"
+                                                            aria-label="نقش جدید عضو"
+                                                            required>
+
+                                                        <option value="1" selected="@(roleValue == 1)">عضو</option>
+                                                        <option value="2" selected="@(roleValue == 2)">پژوهشگر</option>
+                                                        <option value="3" selected="@(roleValue == 3)">تکنسین</option>
+                                                        <option value="4" selected="@(roleValue == 4)">مدیر آزمایشگاه</option>
+
+                                                    </select>
+
+                                                    <button type="submit"
+                                                            class="lims-btn lims-btn-primary"
+                                                            disabled="@(roleValue == 0)">
+                                                        تغییر نقش
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            @if (!isArchived)
+                                            {
+                                                <form asp-area="Admin"
+                                                      asp-controller="Laboratories"
+                                                      asp-action="RemoveMember"
+                                                      asp-route-id="@Model.Id"
+                                                      method="post"
+                                                      class="lims-member-remove-form"
+                                                      onsubmit="return confirm('آیا از حذف این عضو از آزمایشگاه اطمینان دارید؟');">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="userId"
+                                                           value="@member.UserId" />
+
+                                                    <button type="submit"
+                                                            class="lims-btn lims-btn-secondary">
+                                                        حذف عضو
+                                                    </button>
+                                                </form>
+                                            }
+
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    }
+</div>
