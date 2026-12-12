@@ -71,5 +71,10 @@ public interface IWorkItemService
         string? changedByUserId,
         CancellationToken cancellationToken = default);
 
+    Task<WorkItemDto?> ChangeAssigneeAsync(
+    int id,
+    string? assignedToUserId,
+    string? changedByUserId,
+    CancellationToken cancellationToken = default);
 }
 
