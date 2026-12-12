@@ -1,0 +1,239 @@
+﻿@model ChemResearchHub.Web.Models.Lims.RegisterSampleViewModel
+
+@{
+    ViewData["Title"] = "ثبت نمونه جدید";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-form-page lims-samples-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">SAMPLE MANAGEMENT</div>
+            <h1>ثبت نمونه جدید</h1>
+            <p>
+                اطلاعات نمونه را برای ثبت در آزمایشگاه موردنظر وارد کنید.
+            </p>
+        </div>
+    </div>
+
+    <div class="lims-toolbar">
+        <div>
+            <a asp-area="Admin"
+               asp-controller="Samples"
+               asp-action="Index"
+               asp-route-laboratoryId="@Model.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست نمونه‌ها
+            </a>
+        </div>
+    </div>
+
+    <div class="lims-form-card">
+
+        <form asp-area="Admin"
+              asp-controller="Samples"
+              asp-action="Create"
+              method="post"
+              class="lims-form">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="lims-alert lims-alert-danger"
+                 role="alert"></div>
+
+            <div class="lims-form-section">
+
+                <h2 class="lims-form-section-title">
+                    اطلاعات اصلی نمونه
+                </h2>
+
+                <p class="lims-form-section-description">
+                    آزمایشگاه، کد شناسایی و مشخصات اولیه نمونه را تعیین کنید.
+                </p>
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="LaboratoryId"
+                               class="lims-form-label">
+                            آزمایشگاه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="LaboratoryId"
+                                asp-items="ViewBag.Laboratories"
+                                class="lims-select">
+                            <option value="">انتخاب آزمایشگاه</option>
+                        </select>
+
+                        <span asp-validation-for="LaboratoryId"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="SampleCode"
+                               class="lims-form-label">
+                            کد نمونه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="SampleCode"
+                               class="lims-input"
+                               maxlength="50"
+                               dir="ltr"
+                               autocomplete="off"
+                               placeholder="مثلاً SMP-2026-001" />
+
+                        <span class="lims-form-hint">
+                            کد نمونه باید در آزمایشگاه مربوطه یکتا باشد.
+                        </span>
+
+                        <span asp-validation-for="SampleCode"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Name"
+                               class="lims-form-label">
+                            نام نمونه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Name"
+                               class="lims-input"
+                               maxlength="200"
+                               autocomplete="off"
+                               placeholder="نام یا عنوان نمونه" />
+
+                        <span asp-validation-for="Name"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Type"
+                               class="lims-form-label">
+                            نوع نمونه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="Type" class="lims-select">
+                            <option value="1">جامد (Solid)</option>
+                            <option value="2">مایع (Liquid)</option>
+                            <option value="3">گاز (Gas)</option>
+                            <option value="4">پودر (Powder)</option>
+                            <option value="5">زیستی (Biological)</option>
+                            <option value="6">محیطی (Environmental)</option>
+                            <option value="99">سایر (Other)</option>
+                        </select>
+
+                        <span asp-validation-for="Type"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Priority"
+                               class="lims-form-label">
+                            اولویت
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="Priority" class="lims-select">
+                            <option value="1">کم (Low)</option>
+                            <option value="2">عادی (Normal)</option>
+                            <option value="3">زیاد (High)</option>
+                            <option value="4">فوری (Urgent)</option>
+                        </select>
+
+                        <span asp-validation-for="Priority"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="lims-form-section">
+
+                <h2 class="lims-form-section-title">
+                    اطلاعات تکمیلی
+                </h2>
+
+                <p class="lims-form-section-description">
+                    منبع و توضیحات مرتبط با نمونه را در صورت نیاز وارد کنید.
+                </p>
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Source"
+                               class="lims-form-label">
+                            منبع نمونه
+                        </label>
+
+                        <input asp-for="Source"
+                               class="lims-input"
+                               maxlength="250"
+                               placeholder="مثلاً نام پروژه، محل نمونه‌برداری یا تأمین‌کننده" />
+
+                        <span asp-validation-for="Source"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Description"
+                               class="lims-form-label">
+                            توضیحات
+                        </label>
+
+                        <textarea asp-for="Description"
+                                  class="lims-textarea"
+                                  rows="5"
+                                  maxlength="2000"
+                                  placeholder="توضیحات تکمیلی درباره نمونه..."></textarea>
+
+                        <span asp-validation-for="Description"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="lims-alert lims-alert-info">
+                <div>
+                    <strong>نکته</strong>
+                    <p>
+                        پس از ثبت، نمونه با وضعیت «ثبت‌شده» وارد گردش کار آزمایشگاه می‌شود.
+                    </p>
+                </div>
+            </div>
+
+            <div class="lims-form-actions">
+
+                <button type="submit"
+                        class="lims-btn lims-btn-primary lims-btn-lg">
+                    ثبت نمونه
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Samples"
+                   asp-action="Index"
+                   asp-route-laboratoryId="@Model.LaboratoryId"
+                   class="lims-btn lims-btn-secondary lims-btn-lg">
+                    انصراف
+                </a>
+
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

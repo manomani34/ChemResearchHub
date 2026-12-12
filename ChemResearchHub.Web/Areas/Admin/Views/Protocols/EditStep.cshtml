@@ -1,0 +1,203 @@
+﻿@model ChemResearchHub.Web.Models.Lims.ProtocolStepInputViewModel
+
+@{
+    ViewData["Title"] = "ویرایش مرحله پروتکل";
+    var protocol = ViewBag.Protocol as ChemResearchHub.Web.Models.Lims.ProtocolViewModel;
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <span class="lims-eyebrow">Protocol Steps</span>
+            <h1>ویرایش مرحله پروتکل</h1>
+            <p>@protocol?.Name (@protocol?.ProtocolCode)</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-action="Details"
+               asp-route-id="@protocol?.Id"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به پروتکل
+            </a>
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly"
+         class="lims-alert lims-alert-danger">
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>اطلاعات مرحله</h2>
+        </div>
+
+        <form asp-action="EditStep"
+              asp-route-id="@protocol?.Id"
+              asp-route-stepId="@ViewBag.StepId"
+              method="post"
+              class="lims-form">
+
+            @Html.AntiForgeryToken()
+
+            <div class="lims-form-section">
+                <div class="lims-form-grid">
+                    <div class="lims-form-group">
+                        <label asp-for="Sequence" class="lims-form-label">
+                            ترتیب اجرا <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Sequence"
+                               type="number"
+                               min="1"
+                               class="lims-input" />
+
+                        <span asp-validation-for="Sequence"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Type" class="lims-form-label">
+                            نوع مرحله <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="Type"
+                                asp-items="ViewBag.ProtocolStepTypes"
+                                class="lims-select">
+                        </select>
+
+                        <span asp-validation-for="Type"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Title" class="lims-form-label">
+                            عنوان مرحله <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Title"
+                               class="lims-input"
+                               maxlength="200" />
+
+                        <span asp-validation-for="Title"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Instruction" class="lims-form-label">
+                            دستورالعمل اجرا <span class="lims-required">*</span>
+                        </label>
+
+                        <textarea asp-for="Instruction"
+                                  class="lims-textarea"
+                                  rows="6"
+                                  maxlength="4000"></textarea>
+
+                        <span asp-validation-for="Instruction"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="TargetValue" class="lims-form-label">
+                            مقدار هدف
+                        </label>
+
+                        <input asp-for="TargetValue"
+                               type="number"
+                               step="any"
+                               class="lims-input" />
+
+                        <span asp-validation-for="TargetValue"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="TargetUnit" class="lims-form-label">
+                            واحد مقدار
+                        </label>
+
+                        <input asp-for="TargetUnit"
+                               class="lims-input"
+                               maxlength="50" />
+
+                        <span asp-validation-for="TargetUnit"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="MinimumValue" class="lims-form-label">
+                            حداقل مقدار مجاز
+                        </label>
+
+                        <input asp-for="MinimumValue"
+                               type="number"
+                               step="any"
+                               class="lims-input" />
+
+                        <span asp-validation-for="MinimumValue"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="MaximumValue" class="lims-form-label">
+                            حداکثر مقدار مجاز
+                        </label>
+
+                        <input asp-for="MaximumValue"
+                               type="number"
+                               step="any"
+                               class="lims-input" />
+
+                        <span asp-validation-for="MaximumValue"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Notes" class="lims-form-label">
+                            یادداشت‌ها
+                        </label>
+
+                        <textarea asp-for="Notes"
+                                  class="lims-textarea"
+                                  rows="3"
+                                  maxlength="1000"></textarea>
+
+                        <span asp-validation-for="Notes"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label class="lims-check-group">
+                            <input asp-for="IsRequired" class="lims-check" />
+                            <span>اجرای این مرحله الزامی است</span>
+                        </label>
+
+                        <span asp-validation-for="IsRequired"
+                              class="lims-form-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lims-form-actions">
+                <button type="submit" class="lims-btn lims-btn-primary">
+                    ذخیره تغییرات
+                </button>
+
+                <a asp-action="Details"
+                   asp-route-id="@protocol?.Id"
+                   class="lims-btn lims-btn-secondary">
+                    انصراف
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

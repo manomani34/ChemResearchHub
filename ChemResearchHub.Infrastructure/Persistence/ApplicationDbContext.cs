@@ -1,4 +1,5 @@
-﻿using ChemResearchHub.Domain.Entities.Attachment;
+﻿using ChemResearchHub.Domain.Entities.LaboratoryCreationRequest;
+using ChemResearchHub.Domain.Entities.Attachment;
 using ChemResearchHub.Domain.Entities.Board;
 using ChemResearchHub.Domain.Entities.DecisionLog;
 using ChemResearchHub.Domain.Entities.Experiment;
@@ -78,6 +79,12 @@ public class ApplicationDbContext
 
     public DbSet<MeetingTemplate> MeetingTemplates => Set<MeetingTemplate>();
 
+    public DbSet<LaboratoryCreationRequest> LaboratoryCreationRequests
+    => Set<LaboratoryCreationRequest>();
+
+    public DbSet<LaboratoryRequestHistory> LaboratoryRequestHistories
+        => Set<LaboratoryRequestHistory>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
@@ -89,3 +96,4 @@ public class ApplicationDbContext
             typeof(ApplicationDbContext).Assembly);
     }
 }
+

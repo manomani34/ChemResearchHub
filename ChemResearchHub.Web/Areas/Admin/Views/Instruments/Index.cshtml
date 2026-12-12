@@ -1,0 +1,219 @@
+﻿@model ChemResearchHub.Web.Models.Lims.InstrumentsIndexViewModel
+
+@{
+    ViewData["Title"] = "مدیریت تجهیزات";
+}
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+
+    <div class="lims-header">
+        <div>
+            <h1>مدیریت تجهیزات</h1>
+            <p>مدیریت تجهیزات آزمایشگاهی، وضعیت عملیاتی و سوابق آن‌ها</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Instruments"
+               asp-action="Create"
+               class="lims-btn lims-btn-primary">
+                ثبت تجهیز جدید
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            @successMessage
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-alert lims-alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="lims-toolbar">
+        <form method="get"
+              asp-area="Admin"
+              asp-controller="Instruments"
+              asp-action="Index">
+
+            <div class="lims-toolbar">
+                <div>
+                    <label for="laboratoryId">آزمایشگاه</label>
+
+                    <select id="laboratoryId"
+                            name="laboratoryId"
+                            class="form-select">
+                        <option value="">انتخاب آزمایشگاه</option>
+
+                        @foreach (var laboratory in Model.Laboratories)
+                        {
+                            <option value="@laboratory.Id"
+                                    selected="@(Model.LaboratoryId == laboratory.Id)">
+                                @laboratory.Name
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="lims-btn lims-btn-primary">
+                    نمایش تجهیزات
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Instruments"
+                   asp-action="Index"
+                   class="lims-btn lims-btn-secondary">
+                    پاک کردن فیلتر
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="lims-header-count">
+        تعداد تجهیزات: @Model.TotalCount
+    </div>
+
+    @if (Model.LaboratoryId is null)
+    {
+        <div class="lims-info-card">
+            برای مشاهده تجهیزات، ابتدا یک آزمایشگاه انتخاب کنید.
+        </div>
+    }
+    else if (Model.Instruments.Count == 0)
+    {
+        <div class="lims-empty">
+            <h3>تجهیزی ثبت نشده است</h3>
+            <p>برای این آزمایشگاه هنوز تجهیزی ثبت نشده است.</p>
+
+            <a asp-area="Admin"
+               asp-controller="Instruments"
+               asp-action="Create"
+               class="lims-btn lims-btn-primary">
+                ثبت اولین تجهیز
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="lims-table-card">
+            <div class="lims-table-heading">
+                <h2>فهرست تجهیزات آزمایشگاه</h2>
+            </div>
+
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>کد تجهیز</th>
+                            <th>نام تجهیز</th>
+                            <th>نوع</th>
+                            <th>سازنده</th>
+                            <th>محل استقرار</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var instrument in Model.Instruments)
+                        {
+                            var statusClass = instrument.Status switch
+                            {
+                                "available" => "lims-badge-success",
+                                "inUse" => "lims-badge-warning",
+                                "underMaintenance" => "lims-badge-warning",
+                                "outOfService" => "lims-badge-danger",
+                                "retired" => "lims-badge-neutral",
+                                _ => "lims-badge-neutral"
+                            };
+
+                            var statusLabel = instrument.Status switch
+                            {
+                                "available" => "آماده استفاده",
+                                "inUse" => "در حال استفاده",
+                                "underMaintenance" => "در حال تعمیر",
+                                "outOfService" => "خارج از سرویس",
+                                "retired" => "بازنشسته",
+                                _ => instrument.Status
+                            };
+
+                            var typeLabel = instrument.Type switch
+                            {
+                                "nmrSpectrometer" => "طیف‌سنج NMR",
+                                "massSpectrometer" => "طیف‌سنج جرمی",
+                                "chromatograph" => "کروماتوگراف",
+                                "spectrophotometer" => "اسپکتروفتومتر",
+                                "microscope" => "میکروسکوپ",
+                                "centrifuge" => "سانتریفیوژ",
+                                "balance" => "ترازو",
+                                "phMeter" => "pH متر",
+                                "thermalAnalyzer" => "آنالیزور حرارتی",
+                                "other" => "سایر",
+                                _ => instrument.Type
+                            };
+
+                            <tr>
+                                <td>
+                                    <span class="lims-reference">
+                                        @instrument.InstrumentCode
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="lims-table-primary-text">
+                                        @instrument.Name
+                                    </div>
+                                    <div class="lims-table-secondary-text">
+                                        @instrument.Model
+                                    </div>
+                                </td>
+
+                                <td>@typeLabel</td>
+
+                                <td>@(instrument.Manufacturer ?? "—")</td>
+
+                                <td>@(instrument.Location ?? "—")</td>
+
+                                <td>
+                                    <span class="lims-badge @statusClass">
+                                        @statusLabel
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a asp-area="Admin"
+                                       asp-controller="Instruments"
+                                       asp-action="Details"
+                                       asp-route-id="@instrument.Id"
+                                       class="lims-table-link">
+                                        جزئیات
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+</div>
+

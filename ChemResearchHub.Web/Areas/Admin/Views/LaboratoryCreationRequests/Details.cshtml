@@ -1,0 +1,297 @@
+﻿@model ChemResearchHub.Web.Areas.Admin.Models.LaboratoryCreationRequests.LaboratoryCreationRequestDetailsViewModel
+@using ChemResearchHub.Domain.Entities.LaboratoryCreationRequest
+
+@{
+    ViewData["Title"] = "بررسی درخواست آزمایشگاه";
+    var request = Model.Request;
+    var rowVersion = Convert.ToBase64String(request.RowVersion);
+
+    string StatusText(LaboratoryCreationRequestStatus status) => status switch
+    {
+        LaboratoryCreationRequestStatus.Draft => "پیش‌نویس",
+        LaboratoryCreationRequestStatus.Submitted => "ارسال‌شده",
+        LaboratoryCreationRequestStatus.UnderReview => "در حال بررسی",
+        LaboratoryCreationRequestStatus.ChangesRequested => "نیازمند اصلاح",
+        LaboratoryCreationRequestStatus.Approved => "تأییدشده",
+        LaboratoryCreationRequestStatus.Rejected => "ردشده",
+        LaboratoryCreationRequestStatus.Cancelled => "لغوشده",
+        _ => status.ToString()
+    };
+}
+
+<div class="container-fluid py-4" dir="rtl">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4>بررسی درخواست آزمایشگاه</h4>
+            <span class="text-muted">@request.ReferenceCode</span>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            بازگشت به فهرست
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @success
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @error
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>اطلاعات درخواست</strong>
+            <span class="badge bg-secondary">
+                @StatusText(request.Status)
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label class="text-muted small">نام آزمایشگاه</label>
+                    <div class="fw-semibold">@request.Name</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">کد آزمایشگاه</label>
+                    <div dir="ltr" class="text-end">
+                        <code>@request.Code</code>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">ثبت‌کننده درخواست</label>
+                    <div>@request.RequestedByUserName</div>
+                    <small class="text-muted">@request.RequestedByUserId</small>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">مدیر اولیه آزمایشگاه</label>
+                    <div>@request.InitialManagerName</div>
+                </div>
+
+                <div class="col-12">
+                    <label class="text-muted small">توضیحات</label>
+                    <div class="text-break">
+                        @(string.IsNullOrWhiteSpace(request.Description)
+                            ? "—"
+                            : request.Description)
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="text-muted small">تاریخ ایجاد</label>
+                    <div>@request.CreatedAt.ToString("yyyy/MM/dd HH:mm")</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="text-muted small">تاریخ ارسال</label>
+                    <div>
+                        @(request.SubmittedAtUtc?.ToString("yyyy/MM/dd HH:mm") ?? "—")
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="text-muted small">بررسی‌کننده</label>
+                    <div>@(request.ReviewerUserName ?? "—")</div>
+                </div>
+
+                @if (request.LimsLaboratoryId.HasValue)
+                {
+                    <div class="col-12">
+                        <label class="text-muted small">شناسه آزمایشگاه در LIMS</label>
+                        <div dir="ltr" class="text-end">
+                            <code>@request.LimsLaboratoryId</code>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.CanStartReview)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <strong>شروع بررسی</strong>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    با شروع بررسی، درخواست به وضعیت «در حال بررسی» منتقل می‌شود.
+                </p>
+
+                <form asp-action="StartReview"
+                      asp-route-id="@request.Id"
+                      method="post">
+                    <input type="hidden" name="rowVersion" value="@rowVersion" />
+
+                    <button type="submit" class="btn btn-primary">
+                        شروع بررسی درخواست
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.CanReview)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <strong>تصمیم‌گیری درباره درخواست</strong>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <h6 class="mb-3">درخواست اصلاح</h6>
+
+                        <form asp-action="RequestChanges"
+                              asp-route-id="@request.Id"
+                              method="post"
+                              onsubmit="return confirm('درخواست برای اصلاح بازگردانده شود؟');">
+
+                            <input type="hidden"
+                                   name="rowVersion"
+                                   value="@rowVersion" />
+
+                            <div class="mb-3">
+                                <label for="changeComment" class="form-label">
+                                    توضیحات و موارد موردنیاز برای اصلاح
+                                </label>
+                                <textarea id="changeComment"
+                                          name="comment"
+                                          class="form-control"
+                                          rows="4"
+                                          maxlength="2000"
+                                          required></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-warning">
+                                بازگرداندن برای اصلاح
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <h6 class="mb-3">رد درخواست</h6>
+
+                        <form asp-action="Reject"
+                              asp-route-id="@request.Id"
+                              method="post"
+                              onsubmit="return confirm('آیا از رد این درخواست مطمئن هستید؟');">
+
+                            <input type="hidden"
+                                   name="rowVersion"
+                                   value="@rowVersion" />
+
+                            <div class="mb-3">
+                                <label for="rejectReason" class="form-label">
+                                    دلیل رد درخواست
+                                </label>
+                                <textarea id="rejectReason"
+                                          name="reason"
+                                          class="form-control"
+                                          rows="4"
+                                          maxlength="2000"
+                                          required></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-outline-danger">
+                                رد درخواست
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <hr />
+
+                <form asp-action="Approve"
+                      asp-route-id="@request.Id"
+                      method="post"
+                      onsubmit="return confirm('درخواست تأیید شود؟');">
+
+                    <input type="hidden" name="rowVersion" value="@rowVersion" />
+
+                    <button type="submit" class="btn btn-success">
+                        تأیید درخواست
+                    </button>
+                </form>
+
+                <div class="alert alert-info mt-3 mb-0">
+                    تأیید این مرحله فقط وضعیت درخواست را در ChemResearchHub تغییر می‌دهد.
+                    ایجاد آزمایشگاه در LIMS هنوز انجام نمی‌شود.
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <strong>تاریخچه گردش درخواست</strong>
+        </div>
+
+        <div class="card-body">
+            @if (Model.History.Count == 0)
+            {
+                <p class="text-muted text-center mb-0">
+                    تاریخچه‌ای ثبت نشده است.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>وضعیت قبلی</th>
+                                <th>وضعیت جدید</th>
+                                <th>انجام‌دهنده</th>
+                                <th>توضیحات</th>
+                                <th>تاریخ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.History)
+                            {
+                                <tr>
+                                    <td>
+                                        @(item.PreviousStatus.HasValue
+                                            ? StatusText(item.PreviousStatus.Value)
+                                            : "—")
+                                    </td>
+                                    <td>@StatusText(item.NewStatus)</td>
+                                    <td>
+                                        @item.PerformedByUserName
+                                        <div>
+                                            <small class="text-muted">
+                                                @item.PerformedByUserId
+                                            </small>
+                                        </div>
+                                    </td>
+                                    <td class="text-break">
+                                        @(string.IsNullOrWhiteSpace(item.Comment)
+                                            ? "—"
+                                            : item.Comment)
+                                    </td>
+                                    <td class="text-nowrap">
+                                        @item.CreatedAt.ToString("yyyy/MM/dd HH:mm")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

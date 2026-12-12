@@ -1,0 +1,183 @@
+﻿
+@model ChemResearchHub.Web.Models.Lims.CreateSampleRequestViewModel
+
+@{
+    ViewData["Title"] = "ثبت درخواست نمونه";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+<div class="lims-details-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">مدیریت درخواست‌ها</div>
+            <h1>ثبت درخواست نمونه</h1>
+            <p>اطلاعات موردنیاز برای ثبت درخواست جدید را وارد کنید.</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Requests"
+               asp-action="Index"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+    <div class="lims-details-card">
+        <div class="lims-section-heading">
+            <h2>اطلاعات درخواست</h2>
+        </div>
+
+        <form asp-area="Admin"
+              asp-controller="Requests"
+              asp-action="Create"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="lims-alert lims-alert-danger">
+            </div>
+
+            <div class="lims-form-grid">
+
+                <div class="lims-form-group">
+                    <label asp-for="RequestCode" class="lims-form-label">
+                        کد درخواست
+                    </label>
+
+                    <input asp-for="RequestCode"
+                           class="lims-input"
+                           placeholder="مثلاً SR-2026-001" />
+
+                    <span asp-validation-for="RequestCode"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="Title" class="lims-form-label">
+                        عنوان درخواست
+                    </label>
+
+                    <input asp-for="Title"
+                           class="lims-input"
+                           placeholder="عنوان درخواست را وارد کنید" />
+
+                    <span asp-validation-for="Title"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="SampleName" class="lims-form-label">
+                        نام نمونه
+                    </label>
+
+                    <input asp-for="SampleName"
+                           class="lims-input"
+                           placeholder="نام نمونه موردنیاز" />
+
+                    <span asp-validation-for="SampleName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="RequestedSampleType" class="lims-form-label">
+                        نوع نمونه
+                    </label>
+
+                    <select asp-for="RequestedSampleType" class="lims-select">
+                        <option value="1">جامد</option>
+                        <option value="2">مایع</option>
+                        <option value="3">گاز</option>
+                        <option value="4">پودر</option>
+                        <option value="5">زیستی</option>
+                        <option value="6">محیطی</option>
+                        <option value="99">سایر</option>
+                    </select>
+
+                    <span asp-validation-for="RequestedSampleType"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="Priority" class="lims-form-label">
+                        اولویت درخواست
+                    </label>
+
+                    <select asp-for="Priority" class="lims-select">
+                        <option value="1">کم</option>
+                        <option value="2">عادی</option>
+                        <option value="3">زیاد</option>
+                        <option value="4">فوری</option>
+                    </select>
+
+                    <span asp-validation-for="Priority"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="SampleSource" class="lims-form-label">
+                        منبع نمونه
+                    </label>
+
+                    <input asp-for="SampleSource"
+                           class="lims-input"
+                           placeholder="منبع یا محل تهیه نمونه" />
+
+                    <span asp-validation-for="SampleSource"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="Description" class="lims-form-label">
+                        توضیحات درخواست
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="lims-textarea"
+                              rows="4"
+                              placeholder="توضیحات تکمیلی درخواست"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="lims-form-group">
+                    <label asp-for="SampleDescription" class="lims-form-label">
+                        توضیحات نمونه
+                    </label>
+
+                    <textarea asp-for="SampleDescription"
+                              class="lims-textarea"
+                              rows="4"
+                              placeholder="ویژگی‌ها و توضیحات نمونه"></textarea>
+
+                    <span asp-validation-for="SampleDescription"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="lims-form-actions">
+                <button type="submit" class="lims-btn lims-btn-primary">
+                    ثبت درخواست
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Requests"
+                   asp-action="Index"
+                   class="lims-btn lims-btn-secondary">
+                    انصراف
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

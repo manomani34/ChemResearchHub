@@ -1,0 +1,661 @@
+﻿@model ChemResearchHub.Web.Models.Lims.InventoryDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات قلم انبار";
+
+    var item = Model.Item;
+
+    var itemStatusLabel = item.Status switch
+    {
+        "active" => "فعال",
+        "inactive" => "غیرفعال",
+        "discontinued" => "از رده خارج‌شده",
+        _ => item.Status
+    };
+
+    var itemStatusClass = item.Status switch
+    {
+        "active" => "lims-badge-success",
+        "inactive" => "lims-badge-warning",
+        "discontinued" => "lims-badge-danger",
+        _ => "lims-badge-neutral"
+    };
+
+    var itemTypeLabel = item.Type switch
+    {
+        "chemical" => "ماده شیمیایی",
+        "reagent" => "معرف آزمایشگاهی",
+        "solvent" => "حلال",
+        "consumable" => "اقلام مصرفی",
+        "referenceMaterial" => "ماده مرجع",
+        "standard" => "استاندارد",
+        "glassware" => "ظروف شیشه‌ای",
+        "other" => "سایر",
+        _ => item.Type
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <h1>جزئیات قلم انبار</h1>
+            <p>
+                @item.Name
+                <span class="lims-reference">(@item.ItemCode)</span>
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-action="Index"
+               asp-route-laboratoryId="@item.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به انبار
+            </a>
+
+            <a asp-action="Edit"
+               asp-route-id="@item.Id"
+               class="lims-btn lims-btn-primary">
+                ویرایش اطلاعات
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            @successMessage
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>مشخصات قلم</h2>
+            <span class="lims-badge @itemStatusClass">
+                @itemStatusLabel
+            </span>
+        </div>
+
+        <div class="p-3">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">کد قلم</div>
+                    <div class="lims-table-primary-text">@item.ItemCode</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">نام</div>
+                    <div class="lims-table-primary-text">@item.Name</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">نوع</div>
+                    <div class="lims-table-primary-text">@itemTypeLabel</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">شماره CAS</div>
+                    <div>@(item.CasNumber ?? "—")</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">فرمول شیمیایی</div>
+                    <div>@(item.ChemicalFormula ?? "—")</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">جرم مولکولی</div>
+                    <div>@(item.MolecularWeight ?? "—")</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">طبقه‌بندی خطر</div>
+                    <div>@(item.HazardClassification ?? "—")</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">واحد پیش‌فرض</div>
+                    <div>@item.DefaultUnit</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">حداقل موجودی</div>
+                    <div>@item.MinimumStockLevel.ToString("N3") @item.DefaultUnit</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="lims-table-secondary-text">موجودی قابل استفاده</div>
+                    <div class="lims-table-primary-text">
+                        @item.TotalAvailableQuantity.ToString("N3") @item.DefaultUnit
+                    </div>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="lims-table-secondary-text">توضیحات</div>
+                    <div>@(item.Description ?? "—")</div>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="lims-table-secondary-text">مرجع SDS</div>
+                    <div>@(item.SafetyDataSheetReference ?? "—")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lims-table-card mt-4">
+        <div class="lims-table-heading">
+            <h2>عملیات قلم انبار</h2>
+        </div>
+
+        <div class="p-3">
+            <div class="d-flex flex-wrap gap-2">
+                @if (item.Status == "active")
+                {
+                    <form asp-action="Deactivate"
+                          asp-route-id="@item.Id"
+                          method="post">
+                        <button type="submit"
+                                class="lims-btn lims-btn-secondary"
+                                onclick="return confirm('آیا از غیرفعال کردن این قلم اطمینان دارید؟');">
+                            غیرفعال کردن
+                        </button>
+                    </form>
+
+                    <form asp-action="Discontinue"
+                          asp-route-id="@item.Id"
+                          method="post">
+                        <button type="submit"
+                                class="lims-btn lims-btn-secondary"
+                                onclick="return confirm('آیا از خارج کردن این قلم از رده اطمینان دارید؟');">
+                            خروج از رده
+                        </button>
+                    </form>
+                }
+                else if (item.Status == "inactive")
+                {
+                    <form asp-action="Reactivate"
+                          asp-route-id="@item.Id"
+                          method="post">
+                        <button type="submit"
+                                class="lims-btn lims-btn-primary">
+                            فعال‌سازی مجدد
+                        </button>
+                    </form>
+
+                    <form asp-action="Discontinue"
+                          asp-route-id="@item.Id"
+                          method="post">
+                        <button type="submit"
+                                class="lims-btn lims-btn-secondary"
+                                onclick="return confirm('آیا از خارج کردن این قلم از رده اطمینان دارید؟');">
+                            خروج از رده
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="lims-table-card mt-4">
+        <div class="lims-table-heading">
+            <h2>سری ساخت‌ها و موجودی</h2>
+        </div>
+
+        @if (Model.Lots.Count == 0)
+        {
+            <div class="lims-empty">
+                <p>هنوز سری ساختی برای این قلم ثبت نشده است.</p>
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>شماره سری ساخت</th>
+                            <th>تأمین‌کننده</th>
+                            <th>موجودی اولیه</th>
+                            <th>موجودی فعلی</th>
+                            <th>تاریخ انقضا</th>
+                            <th>محل نگهداری</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lot in Model.Lots)
+                        {
+                            var lotStatusLabel = lot.Status switch
+                            {
+                                "available" => "قابل استفاده",
+                                "quarantined" => "قرنطینه",
+                                "expired" => "منقضی",
+                                "depleted" => "تمام‌شده",
+                                "disposed" => "امحاشده",
+                                _ => lot.Status
+                            };
+
+                            var lotStatusClass = lot.Status switch
+                            {
+                                "available" => "lims-badge-success",
+                                "quarantined" => "lims-badge-warning",
+                                "expired" => "lims-badge-danger",
+                                "disposed" => "lims-badge-neutral",
+                                "depleted" => "lims-badge-neutral",
+                                _ => "lims-badge-neutral"
+                            };
+
+                            <tr>
+                                <td>
+                                    <span class="lims-reference">@lot.LotNumber</span>
+                                </td>
+                                <td>@(lot.Supplier ?? "—")</td>
+                                <td>
+                                    @lot.InitialQuantity.ToString("N3") @lot.Unit
+                                </td>
+                                <td>
+                                    @lot.AvailableQuantity.ToString("N3") @lot.Unit
+                                </td>
+                                <td>
+                                    @if (lot.ExpiryDate.HasValue)
+                                    {
+                                        <span class="@(lot.IsExpired ? "lims-badge-danger" : "")">
+                                            @lot.ExpiryDate.Value.ToString("yyyy/MM/dd")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                                <td>@(lot.StorageLocation ?? "—")</td>
+                                <td>
+                                    <span class="lims-badge @lotStatusClass">
+                                        @lotStatusLabel
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column gap-2">
+                                        @if (lot.Status == "available")
+                                        {
+                                            <form asp-action="QuarantineLot"
+                                                  asp-route-id="@item.Id"
+                                                  method="post">
+                                                <input type="hidden"
+                                                       name="lotId"
+                                                       value="@lot.Id" />
+                                                <button type="submit"
+                                                        class="lims-btn lims-btn-secondary"
+                                                        onclick="return confirm('آیا این سری ساخت قرنطینه شود؟');">
+                                                    قرنطینه
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="DisposeLot"
+                                                  asp-route-id="@item.Id"
+                                                  method="post">
+                                                <input type="hidden"
+                                                       name="LotId"
+                                                       value="@lot.Id" />
+                                                <input type="hidden"
+                                                       name="Reason"
+                                                       value="امحا توسط مدیر انبار" />
+                                                <button type="submit"
+                                                        class="lims-btn lims-btn-secondary"
+                                                        onclick="return confirm('آیا از امحای این سری ساخت اطمینان دارید؟');">
+                                                    امحا
+                                                </button>
+                                            </form>
+                                        }
+                                        else if (lot.Status == "quarantined")
+                                        {
+                                            <form asp-action="ReleaseLot"
+                                                  asp-route-id="@item.Id"
+                                                  method="post">
+                                                <input type="hidden"
+                                                       name="lotId"
+                                                       value="@lot.Id" />
+                                                <button type="submit"
+                                                        class="lims-btn lims-btn-primary"
+                                                        onclick="return confirm('آیا این سری ساخت آزاد شود؟');">
+                                                    آزادسازی
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="lims-table-card mt-4">
+        <div class="lims-table-heading">
+            <h2>دریافت موجودی جدید</h2>
+        </div>
+
+        <form asp-action="ReceiveStock"
+              asp-route-id="@item.Id"
+              method="post">
+            <div class="p-3">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">شماره سری ساخت</label>
+                        <input name="LotNumber"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">مقدار دریافتی</label>
+                        <input name="Quantity"
+                               type="number"
+                               min="0.000001"
+                               step="any"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">واحد</label>
+                        <input name="Unit"
+                               class="form-control"
+                               maxlength="30"
+                               value="@item.DefaultUnit"
+                               required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">تأمین‌کننده</label>
+                        <input name="Supplier"
+                               class="form-control"
+                               maxlength="200" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">تولیدکننده</label>
+                        <input name="Manufacturer"
+                               class="form-control"
+                               maxlength="200" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">حداقل موجودی این سری ساخت</label>
+                        <input name="MinimumStockLevel"
+                               type="number"
+                               min="0"
+                               step="any"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">تاریخ تولید</label>
+                        <input name="ManufactureDate"
+                               type="date"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">تاریخ انقضا</label>
+                        <input name="ExpiryDate"
+                               type="date"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">محل نگهداری</label>
+                        <input name="StorageLocation"
+                               class="form-control"
+                               maxlength="300" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">شرایط نگهداری</label>
+                        <input name="StorageConditions"
+                               class="form-control"
+                               maxlength="500" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">شماره گواهی آنالیز (COA)</label>
+                        <input name="CertificateOfAnalysisNumber"
+                               class="form-control"
+                               maxlength="100" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">شماره مرجع</label>
+                        <input name="ReferenceNumber"
+                               class="form-control"
+                               maxlength="100" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">یادداشت</label>
+                        <textarea name="Notes"
+                                  class="form-control"
+                                  rows="2"
+                                  maxlength="2000"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        ثبت دریافت موجودی
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="lims-table-card mt-4">
+        <div class="lims-table-heading">
+            <h2>مصرف موجودی</h2>
+        </div>
+
+        <div class="p-3">
+            @if (!Model.Lots.Any(x => x.Status == "available" && x.AvailableQuantity > 0))
+            {
+                <div class="lims-info-card">
+                    موجودی قابل مصرفی در سری ساخت‌ها وجود ندارد.
+                </div>
+            }
+            else
+            {
+                <form asp-action="ConsumeStock"
+                      asp-route-id="@item.Id"
+                      method="post">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">سری ساخت</label>
+                            <select name="LotId" class="form-select" required>
+                                <option value="">انتخاب سری ساخت</option>
+                                @foreach (var lot in Model.Lots.Where(x =>
+                                    x.Status == "available" && x.AvailableQuantity > 0))
+                                {
+                                    <option value="@lot.Id">
+                                        @lot.LotNumber -
+                                        @lot.AvailableQuantity.ToString("N3") @lot.Unit
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">مقدار مصرف</label>
+                            <input name="Quantity"
+                                   type="number"
+                                   min="0.000001"
+                                   step="any"
+                                   class="form-control"
+                                   required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">شناسه آزمایش (اختیاری)</label>
+                            <input name="ExperimentId"
+                                   type="text"
+                                   class="form-control" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">یادداشت</label>
+                            <textarea name="Notes"
+                                      class="form-control"
+                                      rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <button type="submit"
+                                class="lims-btn lims-btn-primary"
+                                onclick="return confirm('مصرف این مقدار از موجودی ثبت شود؟');">
+                            ثبت مصرف
+                        </button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="lims-table-card mt-4">
+        <div class="lims-table-heading">
+            <h2>اصلاح موجودی</h2>
+        </div>
+
+        <div class="p-3">
+            <form asp-action="AdjustStock"
+                  asp-route-id="@item.Id"
+                  method="post">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">سری ساخت</label>
+                        <select name="LotId" class="form-select" required>
+                            <option value="">انتخاب سری ساخت</option>
+                            @foreach (var lot in Model.Lots.Where(x =>
+                                x.Status == "available" || x.Status == "quarantined"))
+                            {
+                                <option value="@lot.Id">
+                                    @lot.LotNumber
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">مقدار اصلاح</label>
+                        <input name="Quantity"
+                               type="number"
+                               min="0.000001"
+                               step="any"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">نوع اصلاح</label>
+                        <select name="Increase" class="form-select" required>
+                            <option value="true">افزایش موجودی</option>
+                            <option value="false">کاهش موجودی</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">دلیل اصلاح</label>
+                        <textarea name="Reason"
+                                  class="form-control"
+                                  rows="2"
+                                  maxlength="1000"
+                                  required></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit"
+                            class="lims-btn lims-btn-primary"
+                            onclick="return confirm('اصلاح موجودی ثبت شود؟');">
+                        ثبت اصلاح موجودی
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="lims-table-card mt-4">
+        <div class="lims-table-heading">
+            <h2>گردش موجودی</h2>
+        </div>
+
+        @if (Model.Movements.Count == 0)
+        {
+            <div class="lims-empty">
+                <p>گردش موجودی برای این قلم ثبت نشده است.</p>
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>تاریخ</th>
+                            <th>سری ساخت</th>
+                            <th>نوع عملیات</th>
+                            <th>مقدار</th>
+                            <th>مانده پس از عملیات</th>
+                            <th>شماره مرجع</th>
+                            <th>یادداشت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var movement in Model.Movements.OrderByDescending(x => x.OccurredAt))
+                        {
+                            var movementTypeLabel = movement.Type switch
+                            {
+                                "receipt" => "دریافت",
+                                "consumption" => "مصرف",
+                                "adjustmentIncrease" => "افزایش اصلاحی",
+                                "adjustmentDecrease" => "کاهش اصلاحی",
+                                "transferIn" => "انتقال ورودی",
+                                "transferOut" => "انتقال خروجی",
+                                "disposal" => "امحا",
+                                "return" => "بازگشت",
+                                _ => movement.Type
+                            };
+
+                            <tr>
+                                <td>@movement.OccurredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                                <td>
+                                    @(Model.Lots.FirstOrDefault(x => x.Id == movement.LotId)?.LotNumber ?? "—")
+                                </td>
+                                <td>@movementTypeLabel</td>
+                                <td>@movement.Quantity.ToString("N3") @movement.Unit</td>
+                                <td>@movement.BalanceAfterMovement.ToString("N3") @movement.Unit</td>
+                                <td>@(movement.ReferenceNumber ?? "—")</td>
+                                <td>@(movement.Notes ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

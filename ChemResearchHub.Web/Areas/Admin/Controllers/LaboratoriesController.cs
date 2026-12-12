@@ -1,8 +1,10 @@
 ﻿
+using ChemResearchHub.Application.Users.Interfaces;
 using ChemResearchHub.Web.Authorization.Services;
 using ChemResearchHub.Web.Models.Lims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ChemResearchHub.Web.Areas.Admin.Controllers;
 
@@ -13,11 +15,15 @@ public sealed class LaboratoriesController : Controller
     private readonly ILimsApiClient _limsApiClient;
     private readonly ILogger<LaboratoriesController> _logger;
 
+    private readonly IUserService _userService;
+
     public LaboratoriesController(
-        ILimsApiClient limsApiClient,
-        ILogger<LaboratoriesController> logger)
+     ILimsApiClient limsApiClient,
+     IUserService userService,
+     ILogger<LaboratoriesController> logger)
     {
         _limsApiClient = limsApiClient;
+        _userService = userService;
         _logger = logger;
     }
 
@@ -99,16 +105,38 @@ public sealed class LaboratoriesController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create(
+    CancellationToken cancellationToken)
     {
-        return View(new CreateLaboratoryViewModel());
+        var model = new CreateLaboratoryViewModel();
+
+        await PopulateAvailableManagersAsync(
+            model,
+            cancellationToken);
+
+        return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateLaboratoryViewModel model,
-                                            CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(
+        CreateLaboratoryViewModel model,
+        CancellationToken cancellationToken)
     {
+        await PopulateAvailableManagersAsync(
+            model,
+            cancellationToken);
+
+        var selectedManagerExists = model.AvailableManagers.Any(
+            manager => manager.Value == model.InitialManagerUserId);
+
+        if (!selectedManagerExists)
+        {
+            ModelState.AddModelError(
+                nameof(model.InitialManagerUserId),
+                "مدیر انتخاب‌شده معتبر نیست یا حساب کاربری او فعال نیست.");
+        }
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -116,9 +144,13 @@ public sealed class LaboratoriesController : Controller
         {
             model.Name = model.Name.Trim();
             model.Code = model.Code.Trim().ToUpperInvariant();
+
             model.Description = string.IsNullOrWhiteSpace(model.Description)
                 ? null
                 : model.Description.Trim();
+
+            model.InitialManagerUserId =
+                model.InitialManagerUserId.Trim();
 
             await _limsApiClient.CreateLaboratoryAsync(
                 model,
@@ -219,6 +251,24 @@ public sealed class LaboratoriesController : Controller
 
             return View(model);
         }
+    }
+
+    private async Task PopulateAvailableManagersAsync(
+        CreateLaboratoryViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var users = await _userService.GetActiveUsersAsync(
+            cancellationToken);
+
+        model.AvailableManagers = users
+            .Select(user => new SelectListItem
+            {
+                Value = user.Id,
+                Text = string.IsNullOrWhiteSpace(user.Email)
+                    ? user.FullName
+                    : $"{user.FullName} ({user.Email})"
+            })
+            .ToList();
     }
 
     [HttpGet]
@@ -577,13 +627,34 @@ public sealed class LaboratoriesController : Controller
         {
             model.UserId = model.UserId.Trim();
 
+            // Validate target user in ChemResearchHub.
+            var user = await _userService.GetByIdAsync(
+                model.UserId,
+                cancellationToken);
+
+            if (user is null)
+            {
+                TempData["ErrorMessage"] =
+                    "کاربر موردنظر در سامانه ChemResearchHub وجود ندارد.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (!user.IsActive)
+            {
+                TempData["ErrorMessage"] =
+                    "امکان افزودن کاربر غیرفعال به آزمایشگاه وجود ندارد.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             await _limsApiClient.AddLaboratoryMemberAsync(
                 id,
                 model,
                 cancellationToken);
 
             TempData["SuccessMessage"] =
-                "عضو با موفقیت به آزمایشگاه اضافه شد.";
+                $"کاربر {user.FullName} با موفقیت به آزمایشگاه اضافه شد.";
         }
         catch (LimsApiException exception)
         {
@@ -601,13 +672,13 @@ public sealed class LaboratoriesController : Controller
                     "احراز هویت ارتباط با سامانه LIMS ناموفق بود.",
 
                 StatusCodes.Status403Forbidden =>
-                    "دسترسی لازم برای مدیریت اعضای آزمایشگاه وجود ندارد.",
+                    "شما مجوز افزودن عضو به این آزمایشگاه را ندارید.",
 
                 StatusCodes.Status404NotFound =>
                     "آزمایشگاه موردنظر پیدا نشد.",
 
                 StatusCodes.Status409Conflict =>
-                    "این کاربر قبلاً عضو این آزمایشگاه شده است.",
+                    "این کاربر قبلاً عضو آزمایشگاه شده است.",
 
                 _ =>
                     "افزودن عضو به آزمایشگاه با خطا مواجه شد."
@@ -632,7 +703,7 @@ public sealed class LaboratoriesController : Controller
                 id);
 
             TempData["ErrorMessage"] =
-                "زمان انتظار برای ارتباط با سامانه LIMS به پایان رسید.";
+                "زمان انتظار برای افزودن عضو به پایان رسید.";
         }
         catch (UnauthorizedAccessException exception)
         {
@@ -642,15 +713,6 @@ public sealed class LaboratoriesController : Controller
 
             TempData["ErrorMessage"] =
                 "ایجاد مجوز دسترسی به سامانه LIMS امکان‌پذیر نیست.";
-        }
-        catch (InvalidOperationException exception)
-        {
-            _logger.LogError(
-                exception,
-                "LIMS API configuration is invalid while adding member.");
-
-            TempData["ErrorMessage"] =
-                "تنظیمات ارتباط با سامانه LIMS صحیح نیست.";
         }
 
         return RedirectToAction(nameof(Details), new { id });
@@ -753,6 +815,109 @@ public sealed class LaboratoriesController : Controller
             _logger.LogError(
                 exception,
                 "LIMS API configuration is invalid while changing member role.");
+
+            TempData["ErrorMessage"] =
+                "تنظیمات ارتباط با سامانه LIMS صحیح نیست.";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(
+    Guid id,
+    ChangeLaboratoryStatusViewModel model,
+    CancellationToken cancellationToken)
+    {
+        if (id == Guid.Empty)
+            return BadRequest();
+
+        if (!ModelState.IsValid)
+        {
+            TempData["ErrorMessage"] =
+                "وضعیت انتخاب‌شده معتبر نیست.";
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        try
+        {
+            await _limsApiClient.ChangeLaboratoryStatusAsync(
+                id,
+                model,
+                cancellationToken);
+
+            TempData["SuccessMessage"] = model.Status switch
+            {
+                1 => "آزمایشگاه با موفقیت فعال شد.",
+                2 => "آزمایشگاه با موفقیت غیرفعال شد.",
+                _ => "وضعیت آزمایشگاه با موفقیت تغییر کرد."
+            };
+        }
+        catch (LimsApiException exception)
+        {
+            _logger.LogWarning(
+                "LIMS API returned status code {StatusCode} while changing status of laboratory {LaboratoryId}.",
+                exception.StatusCode,
+                id);
+
+            TempData["ErrorMessage"] = exception.StatusCode switch
+            {
+                StatusCodes.Status400BadRequest =>
+                    "وضعیت انتخاب‌شده یا درخواست تغییر وضعیت معتبر نیست.",
+
+                StatusCodes.Status401Unauthorized =>
+                    "احراز هویت ارتباط با سامانه LIMS ناموفق بود.",
+
+                StatusCodes.Status403Forbidden =>
+                    "دسترسی لازم برای تغییر وضعیت آزمایشگاه وجود ندارد.",
+
+                StatusCodes.Status404NotFound =>
+                    "آزمایشگاه موردنظر پیدا نشد.",
+
+                StatusCodes.Status409Conflict =>
+                    "تغییر وضعیت این آزمایشگاه با وضعیت فعلی آن امکان‌پذیر نیست.",
+
+                _ =>
+                    "تغییر وضعیت آزمایشگاه با خطا مواجه شد."
+            };
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogError(
+                exception,
+                "Could not connect to LIMS API while changing status of laboratory {LaboratoryId}.",
+                id);
+
+            TempData["ErrorMessage"] =
+                "ارتباط با سامانه LIMS برقرار نشد.";
+        }
+        catch (TaskCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(
+                exception,
+                "LIMS API request timed out while changing status of laboratory {LaboratoryId}.",
+                id);
+
+            TempData["ErrorMessage"] =
+                "زمان انتظار برای ارتباط با سامانه LIMS به پایان رسید.";
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Could not create LIMS access token.");
+
+            TempData["ErrorMessage"] =
+                "ایجاد مجوز دسترسی به سامانه LIMS امکان‌پذیر نیست.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _logger.LogError(
+                exception,
+                "LIMS API configuration is invalid while changing laboratory status.");
 
             TempData["ErrorMessage"] =
                 "تنظیمات ارتباط با سامانه LIMS صحیح نیست.";

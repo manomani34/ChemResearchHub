@@ -1,0 +1,1116 @@
+﻿using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using ChemResearchHub.Web.Models.Lims;
+
+namespace ChemResearchHub.Web.Authorization.Services;
+
+public sealed class LimsApiClient : ILimsApiClient
+{
+    private readonly HttpClient _httpClient;
+    private readonly ILimsTokenService _tokenService;
+
+    public LimsApiClient(
+        HttpClient httpClient,
+        ILimsTokenService tokenService)
+    {
+        _httpClient = httpClient;
+        _tokenService = tokenService;
+    }
+
+    public async Task<IReadOnlyCollection<InstrumentViewModel>>
+    GetInstrumentsByLaboratoryAsync(
+        Guid laboratoryId,
+        CancellationToken cancellationToken = default)
+    {
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/instruments/by-laboratory/{laboratoryId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        Console.WriteLine("========== LIMS INSTRUMENT DEBUG ==========");
+        Console.WriteLine($"Status Code: {(int)response.StatusCode}");
+        Console.WriteLine($"Laboratory Id: {laboratoryId}");
+        Console.WriteLine($"Response JSON: {json}");
+        Console.WriteLine("===========================================");
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        var result = JsonSerializer.Deserialize<List<InstrumentViewModel>>(
+            json,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        return result ?? [];
+    }
+
+    public async Task<IReadOnlyCollection<ResultViewModel>>
+        GetResultsByLaboratoryAsync(
+            Guid laboratoryId,
+            CancellationToken cancellationToken = default)
+    {
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/results/by-laboratory/{laboratoryId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<
+            List<ResultViewModel>>(
+            cancellationToken: cancellationToken);
+
+        return result ?? [];
+    }
+
+    public async Task<ResultDetailsViewModel?> GetResultDetailsAsync(
+        Guid resultId,
+        CancellationToken cancellationToken = default)
+    {
+        if (resultId == Guid.Empty)
+            throw new ArgumentException(
+                "Result identifier is required.",
+                nameof(resultId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/results/{resultId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        return await response.Content.ReadFromJsonAsync<
+            ResultDetailsViewModel>(
+            cancellationToken: cancellationToken);
+    }
+
+    public Task CreateResultAsync(
+        CreateResultViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            "api/v1/results",
+            new
+            {
+                model.LaboratoryId,
+                model.ExperimentId,
+                model.SampleId,
+                model.InstrumentId,
+                model.ResultCode,
+                model.Title,
+                model.Description,
+                CreatedByUserId = string.Empty
+            },
+            cancellationToken);
+    }
+
+    public Task UpdateResultAsync(
+        Guid resultId,
+        UpdateResultViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Put,
+            $"api/v1/results/{resultId}",
+            new
+            {
+                model.Title,
+                model.Description,
+                model.InstrumentId
+            },
+            cancellationToken);
+    }
+
+    public Task AddResultEntryAsync(
+        Guid resultId,
+        ResultEntryInputViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/entries",
+            new
+            {
+                model.ParameterName,
+                model.ValueType,
+                model.Value,
+                model.NumericValue,
+                model.Unit,
+                model.Uncertainty,
+                model.Method,
+                model.Notes
+            },
+            cancellationToken);
+    }
+
+    public Task UpdateResultEntryAsync(
+        Guid resultId,
+        Guid entryId,
+        ResultEntryInputViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Put,
+            $"api/v1/results/{resultId}/entries/{entryId}",
+            new
+            {
+                model.ParameterName,
+                model.ValueType,
+                model.Value,
+                model.NumericValue,
+                model.Unit,
+                model.Uncertainty,
+                model.Method,
+                model.Notes
+            },
+            cancellationToken);
+    }
+
+    public Task RemoveResultEntryAsync(
+        Guid resultId,
+        Guid entryId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Delete,
+            $"api/v1/results/{resultId}/entries/{entryId}",
+            null,
+            cancellationToken);
+    }
+
+    public Task SubmitResultAsync(
+        Guid resultId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/submit",
+            new
+            {
+                SubmittedByUserId = string.Empty
+            },
+            cancellationToken);
+    }
+
+    public Task StartResultReviewAsync(
+        Guid resultId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/start-review",
+            new
+            {
+                ReviewerUserId = string.Empty
+            },
+            cancellationToken);
+    }
+
+    public Task ApproveResultAsync(
+        Guid resultId,
+        ApproveResultViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/approve",
+            new
+            {
+                ReviewerUserId = string.Empty,
+                model.Comments
+            },
+            cancellationToken);
+    }
+
+    public Task RejectResultAsync(
+        Guid resultId,
+        RejectResultViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/reject",
+            new
+            {
+                ReviewerUserId = string.Empty,
+                model.Reason
+            },
+            cancellationToken);
+    }
+
+    public Task ReturnResultToDraftAsync(
+        Guid resultId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/return-to-draft",
+            new
+            {
+                RequestedByUserId = string.Empty
+            },
+            cancellationToken);
+    }
+
+    public Task ArchiveResultAsync(
+        Guid resultId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/results/{resultId}/archive",
+            new
+            {
+                ArchivedByUserId = string.Empty
+            },
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<ExperimentViewModel>>
+    GetExperimentsByLaboratoryAsync(
+        Guid laboratoryId,
+        CancellationToken cancellationToken = default)
+    {
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/experiments/by-laboratory/{laboratoryId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<
+            List<ExperimentViewModel>>(
+            cancellationToken: cancellationToken);
+
+        return result ?? [];
+    }
+
+    public async Task<ExperimentViewModel?> GetExperimentDetailsAsync(
+        Guid experimentId,
+        CancellationToken cancellationToken = default)
+    {
+        if (experimentId == Guid.Empty)
+            throw new ArgumentException(
+                "Experiment identifier is required.",
+                nameof(experimentId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/experiments/{experimentId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        return await response.Content.ReadFromJsonAsync<ExperimentViewModel>(
+            cancellationToken: cancellationToken);
+    }
+
+    public Task CreateExperimentAsync(
+        CreateExperimentViewModel model,
+        string createdByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (string.IsNullOrWhiteSpace(createdByUserId))
+            throw new ArgumentException(
+                "Creator user identifier is required.",
+                nameof(createdByUserId));
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            "api/v1/experiments",
+            new
+            {
+                model.LaboratoryId,
+                model.SampleId,
+                model.ExperimentCode,
+                model.Title,
+                model.Description,
+                CreatedByUserId = createdByUserId
+            },
+            cancellationToken);
+    }
+
+    public Task UpdateExperimentAsync(
+        Guid experimentId,
+        UpdateExperimentViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Put,
+            $"api/v1/experiments/{experimentId}",
+            new
+            {
+                model.Title,
+                model.Description
+            },
+            cancellationToken);
+    }
+
+    public Task AssignExperimentAsync(
+        Guid experimentId,
+        AssignExperimentViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/experiments/{experimentId}/assign",
+            new
+            {
+                model.UserId
+            },
+            cancellationToken);
+    }
+
+    public Task UnassignExperimentAsync(
+        Guid experimentId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Delete,
+            $"api/v1/experiments/{experimentId}/assignment",
+            null,
+            cancellationToken);
+    }
+
+    public Task StartExperimentAsync(
+        Guid experimentId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/experiments/{experimentId}/start",
+            null,
+            cancellationToken);
+    }
+
+    public Task CompleteExperimentAsync(
+        Guid experimentId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/experiments/{experimentId}/complete",
+            null,
+            cancellationToken);
+    }
+
+    public Task CancelExperimentAsync(
+        Guid experimentId,
+        CancelExperimentViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/experiments/{experimentId}/cancel",
+            new
+            {
+                model.Reason
+            },
+            cancellationToken);
+    }
+
+    public Task ArchiveExperimentAsync(
+        Guid experimentId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/experiments/{experimentId}/archive",
+            null,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<SampleViewModel>>
+    GetSamplesByLaboratoryAsync(
+        Guid laboratoryId,
+        CancellationToken cancellationToken = default)
+    {
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/samples/by-laboratory/{laboratoryId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<
+                IReadOnlyCollection<SampleViewModel>>(
+                cancellationToken: cancellationToken) ?? [];
+        }
+        catch (JsonException)
+        {
+            throw new InvalidOperationException(
+                "LIMS API returned an invalid samples response.");
+        }
+    }
+
+    public async Task<SampleViewModel?> GetSampleDetailsAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        if (sampleId == Guid.Empty)
+            throw new ArgumentException(
+                "Sample identifier is required.",
+                nameof(sampleId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/samples/{sampleId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<SampleViewModel>(
+                cancellationToken: cancellationToken);
+        }
+        catch (JsonException)
+        {
+            throw new InvalidOperationException(
+                "LIMS API returned an invalid sample details response.");
+        }
+    }
+
+    public async Task RegisterSampleAsync(
+        RegisterSampleViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (model.LaboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(model));
+
+        if (model.Type is not (1 or 2 or 3 or 4 or 5 or 6 or 99))
+            throw new ArgumentOutOfRangeException(
+                nameof(model.Type),
+                "Invalid sample type.");
+
+        if (model.Priority is < 1 or > 4)
+            throw new ArgumentOutOfRangeException(
+                nameof(model.Priority),
+                "Invalid sample priority.");
+
+        await SendSampleCommandAsync(
+            HttpMethod.Post,
+            "api/v1/samples",
+            new
+            {
+                model.LaboratoryId,
+                model.SampleCode,
+                model.Name,
+                model.Description,
+                model.Type,
+                model.Priority,
+                model.Source,
+                RegisteredByUserId = string.Empty
+            },
+            cancellationToken);
+    }
+
+    public async Task UpdateSampleAsync(
+        Guid sampleId,
+        UpdateSampleViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        await SendSampleCommandAsync(
+            HttpMethod.Put,
+            $"api/v1/samples/{sampleId}",
+            new
+            {
+                model.Name,
+                model.Description,
+                model.Source
+            },
+            cancellationToken);
+    }
+
+    public Task ReceiveSampleAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/receive",
+            null,
+            cancellationToken);
+    }
+
+    public Task StartSamplePreparationAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/preparation",
+            null,
+            cancellationToken);
+    }
+
+    public Task MarkSampleReadyForAnalysisAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/ready-for-analysis",
+            null,
+            cancellationToken);
+    }
+
+    public Task StartSampleAnalysisAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/analysis/start",
+            null,
+            cancellationToken);
+    }
+
+    public Task CompleteSampleAnalysisAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/analysis/complete",
+            null,
+            cancellationToken);
+    }
+
+    public async Task RejectSampleAsync(
+        Guid sampleId,
+        RejectSampleViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        await SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/reject",
+            new
+            {
+                model.Reason
+            },
+            cancellationToken);
+    }
+
+    public async Task AssignSampleAsync(
+        Guid sampleId,
+        AssignSampleViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        await SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/assign",
+            new
+            {
+                model.UserId
+            },
+            cancellationToken);
+    }
+
+    public Task UnassignSampleAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Delete,
+            $"api/v1/samples/{sampleId}/assignment",
+            null,
+            cancellationToken);
+    }
+
+    public Task ArchiveSampleAsync(
+        Guid sampleId,
+        CancellationToken cancellationToken = default)
+    {
+        return SendSampleCommandAsync(
+            HttpMethod.Post,
+            $"api/v1/samples/{sampleId}/archive",
+            null,
+            cancellationToken);
+    }
+
+    private async Task SendSampleCommandAsync(
+        HttpMethod method,
+        string requestUri,
+        object? content,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(requestUri))
+            throw new ArgumentException(
+                "Request URI is required.",
+                nameof(requestUri));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(method, requestUri);
+
+        if (content is not null)
+            request.Content = JsonContent.Create(content);
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+
+    public async Task ChangeLaboratoryStatusAsync(
+    Guid laboratoryId,
+    ChangeLaboratoryStatusViewModel model,
+    CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        if (model.Status is < 1 or > 2)
+            throw new ArgumentOutOfRangeException(
+                nameof(model.Status),
+                "Invalid laboratory status.");
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Patch,
+            $"api/v1/laboratories/{laboratoryId}/status")
+        {
+            Content = JsonContent.Create(new
+            {
+                model.Status
+            })
+        };
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+
+    public async Task<LaboratoryDetailsViewModel?> GetLaboratoryDetailsAsync(
+        Guid laboratoryId,
+        CancellationToken cancellationToken = default)
+    {
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/v1/laboratories/{laboratoryId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<
+                LaboratoryDetailsViewModel>(
+                cancellationToken: cancellationToken);
+        }
+        catch (JsonException)
+        {
+            throw new InvalidOperationException(
+                "LIMS API returned an invalid laboratory details response.");
+        }
+    }
+
+    public async Task<IReadOnlyCollection<LaboratoryListItemViewModel>>
+        GetLaboratoriesAsync(
+            CancellationToken cancellationToken = default)
+    {
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            "api/v1/laboratories");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+
+        try
+        {
+            var laboratories =
+                await response.Content.ReadFromJsonAsync<
+                    List<LaboratoryListItemViewModel>>(
+                    cancellationToken: cancellationToken);
+
+            return laboratories ?? [];
+        }
+        catch (JsonException)
+        {
+            throw new InvalidOperationException(
+                "LIMS API returned an invalid laboratory response.");
+        }
+    }
+
+    public async Task CreateLaboratoryAsync(
+        CreateLaboratoryViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "api/v1/laboratories")
+        {
+            Content = JsonContent.Create(new
+            {
+                model.Name,
+                model.Code,
+                model.Description
+            })
+        };
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+
+    public async Task UpdateLaboratoryAsync(
+        Guid laboratoryId,
+        EditLaboratoryViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Put,
+            $"api/v1/laboratories/{laboratoryId}")
+        {
+            Content = JsonContent.Create(new
+            {
+                model.Name,
+                model.Code,
+                model.Description
+            })
+        };
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+
+    public async Task AddLaboratoryMemberAsync(
+        Guid laboratoryId,
+        AddLaboratoryMemberViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        if (string.IsNullOrWhiteSpace(model.UserId))
+            throw new ArgumentException(
+                "User identifier is required.",
+                nameof(model.UserId));
+
+        if (model.Role is < 1 or > 4)
+            throw new ArgumentOutOfRangeException(
+                nameof(model.Role),
+                "Invalid laboratory member role.");
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"api/v1/laboratories/{laboratoryId}/members")
+        {
+            Content = JsonContent.Create(new
+            {
+                UserId = model.UserId.Trim(),
+                Role = model.Role
+            })
+        };
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+
+    public async Task ChangeLaboratoryMemberRoleAsync(
+    Guid laboratoryId,
+    string userId,
+    ChangeLaboratoryMemberRoleViewModel model,
+    CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException(
+                "User identifier is required.",
+                nameof(userId));
+
+        if (model.Role is < 1 or > 4)
+            throw new ArgumentOutOfRangeException(
+                nameof(model.Role),
+                "Invalid laboratory member role.");
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        var escapedUserId = Uri.EscapeDataString(userId.Trim());
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Patch,
+            $"api/v1/laboratories/{laboratoryId}/members/{escapedUserId}/role")
+        {
+            Content = JsonContent.Create(new
+            {
+                model.Role
+            })
+        };
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+
+    public async Task RemoveLaboratoryMemberAsync(
+        Guid laboratoryId,
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (laboratoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Laboratory identifier is required.",
+                nameof(laboratoryId));
+
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException(
+                "User identifier is required.",
+                nameof(userId));
+
+        var token = await _tokenService.CreateTokenAsync(cancellationToken);
+
+        var escapedUserId = Uri.EscapeDataString(userId.Trim());
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Delete,
+            $"api/v1/laboratories/{laboratoryId}/members/{escapedUserId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+            throw new LimsApiException((int)response.StatusCode);
+    }
+}

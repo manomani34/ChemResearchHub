@@ -1,0 +1,248 @@
+﻿
+@model ChemResearchHub.Web.Models.Lims.SampleRequestsIndexViewModel
+
+@{
+    ViewData["Title"] = "درخواست‌های نمونه";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+@functions {
+    private static string GetStatusText(string? status) => status?.ToLowerInvariant() switch
+    {
+        "draft" => "پیش‌نویس",
+        "submitted" => "ارسال‌شده",
+        "underreview" => "در حال بررسی",
+        "approved" => "تأییدشده",
+        "rejected" => "ردشده",
+        "cancelled" => "لغوشده",
+        "fulfilled" => "تکمیل‌شده",
+        _ => status ?? "نامشخص"
+    };
+
+    private static string GetStatusClass(string? status) => status?.ToLowerInvariant() switch
+    {
+        "draft" => "lims-badge-neutral",
+        "submitted" => "lims-badge-info",
+        "underreview" => "lims-badge-warning",
+        "approved" => "lims-badge-success",
+        "rejected" or "cancelled" => "lims-badge-danger",
+        "fulfilled" => "lims-badge-success",
+        _ => "lims-badge-neutral"
+    };
+
+    private static string GetPriorityText(string? priority) => priority?.ToLowerInvariant() switch
+    {
+        "low" => "کم",
+        "normal" => "عادی",
+        "high" => "زیاد",
+        "urgent" => "فوری",
+        _ => priority ?? "-"
+    };
+
+    private static string GetSampleTypeText(string? type) => type?.ToLowerInvariant() switch
+    {
+        "solid" => "جامد",
+        "liquid" => "مایع",
+        "gas" => "گاز",
+        "powder" => "پودر",
+        "biological" => "زیستی",
+        "environmental" => "محیطی",
+        "other" => "سایر",
+        _ => type ?? "-"
+    };
+}
+
+<div class="lims-list-page lims-results-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">مدیریت آزمایشگاه</div>
+            <h1>درخواست‌های نمونه</h1>
+            <p>مدیریت و پیگیری درخواست‌های ثبت نمونه در سامانه LIMS</p>
+        </div>
+
+        <div class="lims-header-actions">
+            @if (Model.CanCreate)
+            {
+                <a asp-area="Admin"
+                   asp-controller="Requests"
+                   asp-action="Create"
+                   class="lims-btn lims-btn-primary">
+                    ثبت درخواست جدید
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            @successMessage
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    <div class="lims-filter-card">
+        <div class="lims-card-heading">
+            <h2>فیلتر درخواست‌ها</h2>
+        </div>
+
+        <form asp-area="Admin"
+              asp-controller="Requests"
+              asp-action="Index"
+              method="get"
+              class="lims-filter-form">
+
+            <div class="lims-form-group">
+                <label class="lims-form-label" for="laboratoryId">
+                    آزمایشگاه
+                </label>
+
+                <select id="laboratoryId"
+                        name="laboratoryId"
+                        class="lims-select">
+
+                    <option value="">همه آزمایشگاه‌ها</option>
+
+                    @foreach (var laboratory in Model.Laboratories)
+                    {
+                        <option value="@laboratory.Id"
+                                selected="@(Model.SelectedLaboratoryId == laboratory.Id)">
+                            @laboratory.Name (@laboratory.Code)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="lims-form-actions">
+                <button type="submit" class="lims-btn lims-btn-primary">
+                    اعمال فیلتر
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Requests"
+                   asp-action="Index"
+                   class="lims-btn lims-btn-secondary">
+                    پاک کردن فیلتر
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <div>
+                <h2>فهرست درخواست‌ها</h2>
+                <p>
+                    تعداد درخواست‌ها:
+                    <strong>@Model.Requests.Count</strong>
+                </p>
+            </div>
+
+            @if (Model.ShowPendingReview)
+            {
+                <span class="lims-badge lims-badge-info">
+                    دسترسی بررسی درخواست‌ها فعال است
+                </span>
+            }
+        </div>
+
+        @if (Model.Requests.Count == 0)
+        {
+            <div class="lims-empty">
+                <h3>درخواستی یافت نشد</h3>
+                <p>در حال حاضر درخواستی برای نمایش وجود ندارد.</p>
+
+                @if (Model.CanCreate)
+                {
+                    <a asp-area="Admin"
+                       asp-controller="Requests"
+                       asp-action="Create"
+                       class="lims-btn lims-btn-primary">
+                        ثبت اولین درخواست
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-wrapper">
+                <table class="lims-table lims-results-table">
+                    <thead>
+                        <tr>
+                            <th>کد درخواست</th>
+                            <th>عنوان</th>
+                            <th>نام نمونه</th>
+                            <th>نوع نمونه</th>
+                            <th>اولویت</th>
+                            <th>وضعیت</th>
+                            <th>تاریخ ثبت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var request in Model.Requests)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="lims-reference">
+                                        @request.RequestCode
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="lims-table-primary-text">
+                                        @request.Title
+                                    </span>
+                                </td>
+
+                                <td>@request.SampleName</td>
+
+                                <td>
+                                    @GetSampleTypeText(request.RequestedSampleType)
+                                </td>
+
+                                <td>
+                                    @GetPriorityText(request.Priority)
+                                </td>
+
+                                <td>
+                                    <span class="lims-badge @GetStatusClass(request.Status)">
+                                        <span class="lims-badge-dot"></span>
+                                        @GetStatusText(request.Status)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @request.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                                </td>
+
+                                <td>
+                                    <div class="lims-table-actions">
+                                        <a asp-area="Admin"
+                                           asp-controller="Requests"
+                                           asp-action="Details"
+                                           asp-route-id="@request.Id"
+                                           class="lims-btn lims-btn-outline lims-btn-sm">
+                                            جزئیات
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

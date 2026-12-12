@@ -17,6 +17,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasDefaultSchema("pubbo")
                 .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
@@ -76,7 +77,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WorkItemId");
 
-                    b.ToTable("Attachments", (string)null);
+                    b.ToTable("Attachments", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.AuditLog.AuditLog", b =>
@@ -154,7 +155,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Boards", (string)null);
+                    b.ToTable("Boards", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Board.BoardColumn", b =>
@@ -189,7 +190,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BoardId");
 
-                    b.ToTable("BoardColumns", (string)null);
+                    b.ToTable("BoardColumns", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.DecisionLog.DecisionLog", b =>
@@ -237,7 +238,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WorkItemId");
 
-                    b.ToTable("DecisionLogs", (string)null);
+                    b.ToTable("DecisionLogs", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Experiment.Experiment", b =>
@@ -284,7 +285,623 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WorkItemId");
 
-                    b.ToTable("Experiments", (string)null);
+                    b.ToTable("Experiments", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.LaboratoryCreationRequest.LaboratoryCreationRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("InitialManagerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("LimsLaboratoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code");
+
+                    b.HasIndex("LimsLaboratoryId")
+                        .IsUnique()
+                        .HasFilter("[LimsLaboratoryId] IS NOT NULL");
+
+                    b.HasIndex("RequestedByUserId", "Status");
+
+                    b.ToTable("LaboratoryCreationRequests", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.LaboratoryCreationRequest.LaboratoryRequestHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PerformedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RequestId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "CreatedAt");
+
+                    b.ToTable("LaboratoryRequestHistories", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.AgendaItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ActualEndedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ActualStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExpectedOutcome")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ExtendedSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PresenterUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("MeetingSessionId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("MeetingAgendaItems", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingActionItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AcceptanceCriteria")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("AssignedToUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("MeetingDecisionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkItemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToUserId");
+
+                    b.HasIndex("DueDate");
+
+                    b.HasIndex("MeetingSessionId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("WorkItemId")
+                        .IsUnique()
+                        .HasFilter("[WorkItemId] IS NOT NULL");
+
+                    b.ToTable("MeetingActionItems", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingDecision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AgendaItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecidedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("MeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SupersededByDecisionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeetingSessionId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("MeetingDecisions", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("JoinedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LeftAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("MeetingSessionId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("MeetingParticipants", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingSeries", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DefaultDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("MeetingSeries", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccumulatedPauseSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ActualEndedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ActualStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CurrentAgendaItemIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("FacilitatorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("MeetingSeriesId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PlannedDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ScheduledStartAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("TimerPausedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TimerState")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacilitatorUserId");
+
+                    b.HasIndex("MeetingSeriesId");
+
+                    b.HasIndex("ScheduledStartAt");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("MeetingSessions", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DefaultDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("MeetingTemplates", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingTimerEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AgendaItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PerformedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorrelationId");
+
+                    b.HasIndex("MeetingSessionId", "OccurredAt");
+
+                    b.ToTable("MeetingTimerEvents", "pubbo");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.ParkingLotItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AgendaItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AssignedToUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RaisedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int?>("TargetMeetingSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeetingSessionId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TargetMeetingSessionId");
+
+                    b.ToTable("MeetingParkingLotItems", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Notification.Notification", b =>
@@ -334,7 +951,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "ReadAt");
 
-                    b.ToTable("Notifications", (string)null);
+                    b.ToTable("Notifications", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Project.Project", b =>
@@ -371,7 +988,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Projects", (string)null);
+                    b.ToTable("Projects", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.ResearchReview.ResearchReview", b =>
@@ -488,7 +1105,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SampleId");
 
-                    b.ToTable("Results", (string)null);
+                    b.ToTable("Results", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Sample.Sample", b =>
@@ -550,7 +1167,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SampleCode");
 
-                    b.ToTable("Samples", (string)null);
+                    b.ToTable("Samples", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Tag.Tag", b =>
@@ -648,7 +1265,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId");
 
-                    b.ToTable("WorkItems", (string)null);
+                    b.ToTable("WorkItems", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.WorkItemAssignment.WorkItemAssignment", b =>
@@ -689,7 +1306,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("WorkItemId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("WorkItemAssignments", (string)null);
+                    b.ToTable("WorkItemAssignments", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.WorkItemBlock.WorkItemBlock", b =>
@@ -744,7 +1361,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WorkItemId", "UnblockedAtUtc");
 
-                    b.ToTable("WorkItemBlocks", (string)null);
+                    b.ToTable("WorkItemBlocks", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.WorkItemTag.WorkItemTag", b =>
@@ -804,7 +1421,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WorkItemId");
 
-                    b.ToTable("WorkItemTransitions", (string)null);
+                    b.ToTable("WorkItemTransitions", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.WorkItemUserAlert.WorkItemUserAlert", b =>
@@ -839,7 +1456,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("WorkItemId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("WorkItemUserAlerts", (string)null);
+                    b.ToTable("WorkItemUserAlerts", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Infrastructure.Identity.ApplicationUser", b =>
@@ -918,7 +1535,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("AspNetUsers", "pubbo");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -945,7 +1562,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("RoleNameIndex")
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
-                    b.ToTable("AspNetRoles", (string)null);
+                    b.ToTable("AspNetRoles", "pubbo");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -970,7 +1587,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("AspNetRoleClaims", (string)null);
+                    b.ToTable("AspNetRoleClaims", "pubbo");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -995,7 +1612,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AspNetUserClaims", (string)null);
+                    b.ToTable("AspNetUserClaims", "pubbo");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
@@ -1017,7 +1634,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AspNetUserLogins", (string)null);
+                    b.ToTable("AspNetUserLogins", "pubbo");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
@@ -1032,7 +1649,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("AspNetUserRoles", (string)null);
+                    b.ToTable("AspNetUserRoles", "pubbo");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
@@ -1051,7 +1668,7 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId", "LoginProvider", "Name");
 
-                    b.ToTable("AspNetUserTokens", (string)null);
+                    b.ToTable("AspNetUserTokens", "pubbo");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Attachment.Attachment", b =>
@@ -1098,6 +1715,91 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WorkItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.LaboratoryCreationRequest.LaboratoryRequestHistory", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.LaboratoryCreationRequest.LaboratoryCreationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.AgendaItem", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", "MeetingSession")
+                        .WithMany("AgendaItems")
+                        .HasForeignKey("MeetingSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MeetingSession");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingActionItem", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", "MeetingSession")
+                        .WithMany("ActionItems")
+                        .HasForeignKey("MeetingSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MeetingSession");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingDecision", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", "MeetingSession")
+                        .WithMany("Decisions")
+                        .HasForeignKey("MeetingSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MeetingSession");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingParticipant", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", "MeetingSession")
+                        .WithMany("Participants")
+                        .HasForeignKey("MeetingSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MeetingSession");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSeries", "MeetingSeries")
+                        .WithMany("Sessions")
+                        .HasForeignKey("MeetingSeriesId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("MeetingSeries");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingTimerEvent", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", "MeetingSession")
+                        .WithMany("TimerEvents")
+                        .HasForeignKey("MeetingSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MeetingSession");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.ParkingLotItem", b =>
+                {
+                    b.HasOne("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", "MeetingSession")
+                        .WithMany("ParkingLotItems")
+                        .HasForeignKey("MeetingSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MeetingSession");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Notification.Notification", b =>
@@ -1309,6 +2011,26 @@ namespace ChemResearchHub.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Board.Board", b =>
                 {
                     b.Navigation("Columns");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingSeries", b =>
+                {
+                    b.Navigation("Sessions");
+                });
+
+            modelBuilder.Entity("ChemResearchHub.Domain.Entities.Meetings.MeetingSession", b =>
+                {
+                    b.Navigation("ActionItems");
+
+                    b.Navigation("AgendaItems");
+
+                    b.Navigation("Decisions");
+
+                    b.Navigation("ParkingLotItems");
+
+                    b.Navigation("Participants");
+
+                    b.Navigation("TimerEvents");
                 });
 
             modelBuilder.Entity("ChemResearchHub.Domain.Entities.Tag.Tag", b =>

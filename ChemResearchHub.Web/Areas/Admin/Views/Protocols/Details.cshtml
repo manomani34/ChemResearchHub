@@ -1,0 +1,359 @@
+﻿@model ChemResearchHub.Web.Models.Lims.ProtocolDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات پروتکل";
+
+    var protocol = Model.Protocol;
+
+    var statusClass = protocol.Status.ToLowerInvariant() switch
+    {
+        "active" => "lims-badge-success",
+        "deprecated" => "lims-badge-warning",
+        "archived" => "lims-badge-danger",
+        _ => "lims-badge-neutral"
+    };
+
+    var statusLabel = protocol.Status.ToLowerInvariant() switch
+    {
+        "draft" => "پیش‌نویس",
+        "active" => "فعال",
+        "deprecated" => "منسوخ",
+        "archived" => "آرشیو شده",
+        _ => protocol.Status
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <span class="lims-eyebrow">Protocol Details</span>
+            <h1>@protocol.Name</h1>
+            <p>کد پروتکل: @protocol.ProtocolCode</p>
+        </div>
+
+        <div class="lims-header-actions">
+            @if (protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase))
+            {
+                <a asp-action="Edit"
+                   asp-route-id="@protocol.Id"
+                   class="lims-btn lims-btn-primary">
+                    ویرایش پروتکل
+                </a>
+
+                <a asp-action="AddStep"
+                   asp-route-id="@protocol.Id"
+                   class="lims-btn lims-btn-success">
+                    افزودن مرحله
+                </a>
+            }
+
+            <a asp-action="Index"
+               asp-route-laboratoryId="@protocol.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">@successMessage</div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">@errorMessage</div>
+    }
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>اطلاعات پروتکل</h2>
+
+            <span class="lims-badge @statusClass">
+                @statusLabel
+            </span>
+        </div>
+
+        <div class="lims-details-grid">
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">عنوان</span>
+                <strong class="lims-detail-value">@protocol.Name</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کد پروتکل</span>
+                <strong class="lims-detail-value">@protocol.ProtocolCode</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">نسخه</span>
+                <strong class="lims-detail-value">@(protocol.Version ?? "-")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">وضعیت</span>
+                <strong class="lims-detail-value">@statusLabel</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ ایجاد</span>
+                <strong class="lims-detail-value">
+                    @protocol.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                </strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">آخرین به‌روزرسانی</span>
+                <strong class="lims-detail-value">
+                    @protocol.UpdatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                </strong>
+            </div>
+
+            @if (protocol.ActivatedAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ فعال‌سازی</span>
+                    <strong class="lims-detail-value">
+                        @protocol.ActivatedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                    </strong>
+                </div>
+            }
+
+            @if (protocol.DeprecatedAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ منسوخ‌سازی</span>
+                    <strong class="lims-detail-value">
+                        @protocol.DeprecatedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                    </strong>
+                </div>
+            }
+
+            @if (protocol.ArchivedAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ آرشیو</span>
+                    <strong class="lims-detail-value">
+                        @protocol.ArchivedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                    </strong>
+                </div>
+            }
+
+            <div class="lims-detail-item lims-detail-item-full">
+                <span class="lims-detail-label">توضیحات</span>
+                <div class="lims-detail-value">
+                    @(string.IsNullOrWhiteSpace(protocol.Description)
+                        ? "توضیحاتی ثبت نشده است."
+                        : protocol.Description)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>مراحل پروتکل</h2>
+            <span class="lims-table-total">@Model.Steps.Count مرحله</span>
+
+            @if (protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase))
+            {
+                <a asp-action="AddStep"
+                   asp-route-id="@protocol.Id"
+                   class="lims-btn lims-btn-sm lims-btn-primary">
+                    افزودن مرحله
+                </a>
+            }
+        </div>
+
+        @if (Model.Steps.Count == 0)
+        {
+            <div class="lims-empty">
+                <div class="lims-empty-icon">📝</div>
+                <h3>مرحله‌ای ثبت نشده است</h3>
+                <p>این پروتکل هنوز هیچ مرحله اجرایی ندارد.</p>
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>ترتیب</th>
+                            <th>عنوان مرحله</th>
+                            <th>نوع</th>
+                            <th>ضروری</th>
+                            <th>مقدار هدف</th>
+                            <th>محدوده مجاز</th>
+                            @if (protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <th>عملیات</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var step in Model.Steps.OrderBy(x => x.Sequence))
+                        {
+                            var stepTypeLabel = step.Type.ToLowerInvariant() switch
+                            {
+                                "instruction" => "دستورالعمل",
+                                "measurement" => "اندازه‌گیری",
+                                "preparation" => "آماده‌سازی",
+                                "safetycheck" => "بررسی ایمنی",
+                                "decision" => "تصمیم‌گیری",
+                                "documentation" => "مستندسازی",
+                                _ => step.Type
+                            };
+
+                            <tr>
+                                <td>@step.Sequence</td>
+                                <td>
+                                    <strong>@step.Title</strong>
+                                </td>
+                                <td>@stepTypeLabel</td>
+                                <td>
+                                    @if (step.IsRequired)
+                                    {
+                                        <span class="lims-badge lims-badge-success">بله</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="lims-badge lims-badge-neutral">خیر</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (step.TargetValue.HasValue)
+                                    {
+                                        @step.TargetValue.Value
+                                        @step.TargetUnit
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (step.MinimumValue.HasValue || step.MaximumValue.HasValue)
+                                    {
+                                        <span>
+                                            @(step.MinimumValue?.ToString() ?? "-")
+                                            تا
+                                            @(step.MaximumValue?.ToString() ?? "-")
+                                            @step.TargetUnit
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+
+                                @if (protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <td>
+                                        <div class="lims-table-actions">
+                                            <a asp-action="EditStep"
+                                               asp-route-id="@protocol.Id"
+                                               asp-route-stepId="@step.Id"
+                                               class="lims-btn lims-btn-sm lims-btn-secondary">
+                                                ویرایش
+                                            </a>
+
+                                            <form asp-action="RemoveStep"
+                                                  asp-route-id="@protocol.Id"
+                                                  asp-route-stepId="@step.Id"
+                                                  method="post"
+                                                  class="lims-inline-form"
+                                                  onsubmit="return confirm('آیا از حذف این مرحله اطمینان داری؟');">
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="lims-btn lims-btn-sm lims-btn-danger">
+                                                    حذف
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+
+                            <tr>
+                                <td colspan="@(protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase) ? 7 : 6)">
+                                    <div>
+                                        <strong>دستورالعمل:</strong>
+                                        <p>@step.Instruction</p>
+
+                                        @if (!string.IsNullOrWhiteSpace(step.Notes))
+                                        {
+                                            <p>
+                                                <strong>یادداشت:</strong>
+                                                @step.Notes
+                                            </p>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>مدیریت وضعیت پروتکل</h2>
+        </div>
+
+        <div class="lims-form-actions">
+            @if (protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase))
+            {
+                <form asp-action="Activate"
+                      asp-route-id="@protocol.Id"
+                      method="post"
+                      onsubmit="return confirm('آیا از فعال‌سازی این پروتکل اطمینان داری؟');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-success">
+                        فعال‌سازی پروتکل
+                    </button>
+                </form>
+            }
+
+            @if (protocol.Status.Equals("active", StringComparison.OrdinalIgnoreCase))
+            {
+                <form asp-action="Deprecate"
+                      asp-route-id="@protocol.Id"
+                      method="post"
+                      onsubmit="return confirm('آیا از منسوخ‌سازی این پروتکل اطمینان داری؟');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-secondary">
+                        منسوخ‌سازی
+                    </button>
+                </form>
+            }
+
+            @if (protocol.Status.Equals("deprecated", StringComparison.OrdinalIgnoreCase))
+            {
+                <form asp-action="Archive"
+                      asp-route-id="@protocol.Id"
+                      method="post"
+                      onsubmit="return confirm('آیا از آرشیو کردن این پروتکل اطمینان داری؟');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-danger">
+                        آرشیو پروتکل
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

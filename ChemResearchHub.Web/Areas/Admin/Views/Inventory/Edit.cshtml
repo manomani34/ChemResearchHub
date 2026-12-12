@@ -1,0 +1,168 @@
+﻿@model ChemResearchHub.Web.Models.Lims.UpdateInventoryItemViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "ویرایش قلم انبار";
+    var inventoryTypes = ViewBag.InventoryTypes as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+    var inventoryItemId = (Guid)ViewBag.InventoryItemId;
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <h1>ویرایش قلم انبار</h1>
+            <p>به‌روزرسانی مشخصات و اطلاعات قلم آزمایشگاهی</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-action="Details"
+               asp-route-id="@inventoryItemId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به جزئیات
+            </a>
+        </div>
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>اطلاعات قلم</h2>
+        </div>
+
+        <form asp-action="Edit"
+              asp-route-id="@inventoryItemId"
+              method="post">
+            <div class="p-3">
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label">
+                            نام قلم
+                        </label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Type" class="form-label">
+                            نوع قلم
+                        </label>
+                        <select asp-for="Type"
+                                asp-items="inventoryTypes"
+                                class="form-select">
+                        </select>
+                        <span asp-validation-for="Type"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CasNumber" class="form-label">
+                            شماره CAS
+                        </label>
+                        <input asp-for="CasNumber" class="form-control" />
+                        <span asp-validation-for="CasNumber"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ChemicalFormula" class="form-label">
+                            فرمول شیمیایی
+                        </label>
+                        <input asp-for="ChemicalFormula" class="form-control" />
+                        <span asp-validation-for="ChemicalFormula"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="MolecularWeight" class="form-label">
+                            جرم مولکولی
+                        </label>
+                        <input asp-for="MolecularWeight" class="form-control" />
+                        <span asp-validation-for="MolecularWeight"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="DefaultUnit" class="form-label">
+                            واحد پیش‌فرض
+                        </label>
+                        <input asp-for="DefaultUnit" class="form-control" />
+                        <span asp-validation-for="DefaultUnit"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="MinimumStockLevel" class="form-label">
+                            حداقل موجودی
+                        </label>
+                        <input asp-for="MinimumStockLevel"
+                               type="number"
+                               min="0"
+                               step="any"
+                               class="form-control" />
+                        <span asp-validation-for="MinimumStockLevel"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="HazardClassification"
+                               class="form-label">
+                            طبقه‌بندی خطر
+                        </label>
+                        <input asp-for="HazardClassification"
+                               class="form-control" />
+                        <span asp-validation-for="HazardClassification"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="SafetyDataSheetReference"
+                               class="form-label">
+                            مرجع برگه اطلاعات ایمنی (SDS)
+                        </label>
+                        <input asp-for="SafetyDataSheetReference"
+                               class="form-control" />
+                        <span asp-validation-for="SafetyDataSheetReference"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label asp-for="Description" class="form-label">
+                            توضیحات
+                        </label>
+                        <textarea asp-for="Description"
+                                  class="form-control"
+                                  rows="4"></textarea>
+                        <span asp-validation-for="Description"
+                              class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        ذخیره تغییرات
+                    </button>
+
+                    <a asp-action="Details"
+                       asp-route-id="@inventoryItemId"
+                       class="lims-btn lims-btn-secondary">
+                        انصراف
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

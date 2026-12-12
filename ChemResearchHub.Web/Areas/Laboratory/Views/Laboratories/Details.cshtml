@@ -1,0 +1,208 @@
+﻿@using System.Globalization
+@model LaboratoryDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات آزمایشگاه";
+
+    var persianCulture = CultureInfo.GetCultureInfo("fa-IR");
+
+    var status = Model.Status?.ToLowerInvariant() switch
+    {
+        "active" => "فعال",
+        "inactive" => "غیرفعال",
+        "archived" => "بایگانی‌شده",
+        "suspended" => "معلق",
+        _ => Model.Status
+    };
+
+    var statusClass = Model.Status?.ToLowerInvariant() switch
+    {
+        "active" => "lims-badge-success",
+        "inactive" => "lims-badge-neutral",
+        "archived" => "lims-badge-warning",
+        "suspended" => "lims-badge-warning",
+        _ => "lims-badge-info"
+    };
+
+    var members = Model.Members ?? [];
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+<div class="lims-details-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">LABORATORY</div>
+            <h1>جزئیات آزمایشگاه</h1>
+            <p>مشاهده اطلاعات آزمایشگاه و اعضای آن</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-alert lims-alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+    else
+    {
+        <div class="lims-details-card">
+
+            <div class="lims-section-heading">
+                <h2>اطلاعات عمومی</h2>
+            </div>
+
+            <div class="lims-details-grid">
+
+                <div class="lims-detail-item">
+                    <div class="lims-detail-label">
+                        نام آزمایشگاه
+                    </div>
+
+                    <div class="lims-detail-value">
+                        @Model.Name
+                    </div>
+                </div>
+
+                <div class="lims-detail-item">
+                    <div class="lims-detail-label">
+                        کد آزمایشگاه
+                    </div>
+
+                    <div class="lims-detail-value">
+                        @Model.Code
+                    </div>
+                </div>
+
+                <div class="lims-detail-item">
+                    <div class="lims-detail-label">
+                        وضعیت
+                    </div>
+
+                    <div class="lims-detail-value">
+                        <span class="lims-badge @statusClass">
+                            <span class="lims-badge-dot"></span>
+                            @status
+                        </span>
+                    </div>
+                </div>
+
+                <div class="lims-detail-item">
+                    <div class="lims-detail-label">
+                        تاریخ ایجاد
+                    </div>
+
+                    <div class="lims-detail-value">
+                        @(Model.CreatedAt.ToLocalTime()
+     .ToString("yyyy/MM/dd HH:mm", persianCulture))
+                    </div>
+                </div>
+
+                <div class="lims-detail-item">
+                    <div class="lims-detail-label">
+                        آخرین به‌روزرسانی
+                    </div>
+
+                    <div class="lims-detail-value">
+                        @if (Model.UpdatedAt.HasValue)
+                        {
+                            @(Model.UpdatedAt.Value.ToLocalTime()
+                                .ToString("yyyy/MM/dd HH:mm", persianCulture))
+                        }
+                        else
+                        {
+                            <span>ثبت نشده</span>
+                        }
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <div class="lims-detail-item">
+                        <div class="lims-detail-label">
+                            توضیحات
+                        </div>
+
+                        <div class="lims-detail-value">
+                            @Model.Description
+                        </div>
+                    </div>
+                }
+
+            </div>
+        </div>
+
+        <div class="lims-table-card">
+
+            <div class="lims-table-heading">
+                <div>
+                    <h2>اعضای آزمایشگاه</h2>
+                    <p>فهرست اعضای ثبت‌شده در این آزمایشگاه</p>
+                </div>
+
+                <span class="lims-table-total">
+                    @members.Count عضو
+                </span>
+            </div>
+
+            @if (members.Count == 0)
+            {
+                <div class="lims-empty">
+                    هنوز عضوی برای این آزمایشگاه ثبت نشده است.
+                </div>
+            }
+            else
+            {
+                <div class="lims-table-wrapper">
+
+                    <table class="lims-table">
+                        <thead>
+                            <tr>
+                                <th>شناسه کاربر</th>
+                                <th>نقش در آزمایشگاه</th>
+                                <th>تاریخ عضویت</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var member in members)
+                            {
+                                var role = member.Role switch
+                                {
+                                    "Member" => "عضو",
+                                    "Researcher" => "پژوهشگر",
+                                    "Technician" => "تکنسین",
+                                    "LaboratoryManager" => "مدیر آزمایشگاه",
+                                    _ => member.Role
+                                };
+
+                                <tr>
+                                    <td>
+                                        <span class="lims-reference">
+                                            @member.UserId
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @role
+                                    </td>
+
+                                    <td>
+                                        @(member.JoinedAt.ToLocalTime()
+    .ToString("yyyy/MM/dd HH:mm", persianCulture))
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>

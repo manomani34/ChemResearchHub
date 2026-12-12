@@ -1,0 +1,427 @@
+﻿@model ChemResearchHub.Web.Models.Lims.SampleRequestDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات درخواست نمونه";
+
+    var request = Model.Request;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+@functions {
+    private static string GetStatusText(string? status) => status?.ToLowerInvariant() switch
+    {
+        "draft" => "پیش‌نویس",
+        "submitted" => "ارسال‌شده",
+        "underreview" => "در حال بررسی",
+        "approved" => "تأییدشده",
+        "rejected" => "ردشده",
+        "cancelled" => "لغوشده",
+        "fulfilled" => "تکمیل‌شده",
+        _ => status ?? "نامشخص"
+    };
+
+    private static string GetStatusClass(string? status) => status?.ToLowerInvariant() switch
+    {
+        "draft" => "lims-badge-neutral",
+        "submitted" => "lims-badge-info",
+        "underreview" => "lims-badge-warning",
+        "approved" or "fulfilled" => "lims-badge-success",
+        "rejected" or "cancelled" => "lims-badge-danger",
+        _ => "lims-badge-neutral"
+    };
+
+    private static string GetPriorityText(string? priority) => priority?.ToLowerInvariant() switch
+    {
+        "low" => "کم",
+        "normal" => "عادی",
+        "high" => "زیاد",
+        "urgent" => "فوری",
+        _ => priority ?? "-"
+    };
+
+    private static string GetSampleTypeText(string? type) => type?.ToLowerInvariant() switch
+    {
+        "solid" => "جامد",
+        "liquid" => "مایع",
+        "gas" => "گاز",
+        "powder" => "پودر",
+        "biological" => "زیستی",
+        "environmental" => "محیطی",
+        "other" => "سایر",
+        _ => type ?? "-"
+    };
+}
+
+<div class="lims-details-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">مدیریت درخواست‌ها</div>
+            <h1>جزئیات درخواست نمونه</h1>
+            <p>
+                کد درخواست:
+                <strong>@request.RequestCode</strong>
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Requests"
+               asp-action="Index"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+
+            @if (Model.CanEdit)
+            {
+                <a asp-area="Admin"
+                   asp-controller="Requests"
+                   asp-action="Edit"
+                   asp-route-id="@request.Id"
+                   class="lims-btn lims-btn-outline lims-btn-sm">
+                    ویرایش درخواست
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            @successMessage
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    <div class="lims-details-card">
+        <div class="lims-section-heading">
+            <h2>اطلاعات اصلی درخواست</h2>
+
+            <span class="lims-badge @GetStatusClass(request.Status)">
+                <span class="lims-badge-dot"></span>
+                @GetStatusText(request.Status)
+            </span>
+        </div>
+
+        <div class="lims-details-grid">
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کد درخواست</span>
+                <strong class="lims-reference">@request.RequestCode</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">عنوان</span>
+                <strong>@request.Title</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">نام نمونه</span>
+                <strong>@request.SampleName</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">نوع نمونه</span>
+                <strong>@GetSampleTypeText(request.RequestedSampleType)</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">اولویت</span>
+                <strong>@GetPriorityText(request.Priority)</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">منبع نمونه</span>
+                <strong>@(request.SampleSource ?? "-")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ ثبت</span>
+                <strong>@request.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">آخرین به‌روزرسانی</span>
+                <strong>@request.UpdatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong>
+            </div>
+
+           
+            @if (request.LaboratoryId.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">آزمایشگاه مقصد</span>
+
+                    @if (Model.Laboratory is not null)
+                    {
+                        <strong>
+                            @Model.Laboratory.Name
+                            (@Model.Laboratory.Code)
+                        </strong>
+                    }
+                    else
+                    {
+                        <strong>اطلاعات آزمایشگاه در دسترس نیست</strong>
+                    }
+                </div>
+            }
+
+            @if (request.CreatedSampleId.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">نمونه ایجادشده</span>
+
+                    @if (Model.CreatedSample is not null)
+                    {
+                        <strong>
+                            @Model.CreatedSample.SampleCode
+                            - @Model.CreatedSample.Name
+                        </strong>
+                    }
+                    else
+                    {
+                        <strong>اطلاعات نمونه در دسترس نیست</strong>
+                    }
+                </div>
+            }
+
+
+        </div>
+    </div>
+
+    <div class="lims-details-card">
+        <div class="lims-section-heading">
+            <h2>توضیحات</h2>
+        </div>
+
+        <div class="lims-details-grid">
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">توضیحات درخواست</span>
+                <p>@(request.Description ?? "توضیحی ثبت نشده است.")</p>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">توضیحات نمونه</span>
+                <p>@(request.SampleDescription ?? "توضیحی ثبت نشده است.")</p>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(request.ReviewComments))
+    {
+        <div class="lims-details-card">
+            <div class="lims-section-heading">
+                <h2>توضیحات بررسی‌کننده</h2>
+            </div>
+
+            <p>@request.ReviewComments</p>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
+    {
+        <div class="lims-details-card">
+            <div class="lims-section-heading">
+                <h2>دلیل رد درخواست</h2>
+            </div>
+
+            <p>@request.RejectionReason</p>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(request.CancellationReason))
+    {
+        <div class="lims-details-card">
+            <div class="lims-section-heading">
+                <h2>دلیل لغو درخواست</h2>
+            </div>
+
+            <p>@request.CancellationReason</p>
+        </div>
+    }
+
+    @if (Model.CanSubmit || Model.CanStartReview || Model.CanApprove ||
+         Model.CanReject || Model.CanCancel || Model.CanFulfill)
+    {
+        <div class="lims-details-card">
+            <div class="lims-section-heading">
+                <h2>عملیات درخواست</h2>
+            </div>
+
+            <div class="lims-form-actions">
+
+                @if (Model.CanSubmit)
+                {
+                    <form asp-area="Admin"
+                          asp-controller="Requests"
+                          asp-action="Submit"
+                          asp-route-id="@request.Id"
+                          method="post">
+
+                        <button type="submit" class="lims-btn lims-btn-primary">
+                            ارسال برای بررسی
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanStartReview)
+                {
+                    <form asp-area="Admin"
+                          asp-controller="Requests"
+                          asp-action="StartReview"
+                          asp-route-id="@request.Id"
+                          method="post">
+
+                        <button type="submit" class="lims-btn lims-btn-primary">
+                            شروع بررسی
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanApprove)
+                {
+                    <form asp-area="Admin"
+                          asp-controller="Requests"
+                          asp-action="Approve"
+                          asp-route-id="@request.Id"
+                          method="post">
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label" for="LaboratoryId">
+                                آزمایشگاه مقصد
+                            </label>
+
+                            <select name="LaboratoryId"
+                                    id="LaboratoryId"
+                                    class="lims-select"
+                                    required>
+
+                                <option value="">انتخاب آزمایشگاه</option>
+
+                                @foreach (var laboratory in Model.Laboratories)
+                                {
+                                    <option value="@laboratory.Id">
+                                        @laboratory.Name (@laboratory.Code)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label" for="Comments">
+                                توضیحات تأیید
+                            </label>
+
+                            <textarea name="Comments"
+                                      id="Comments"
+                                      class="lims-textarea"
+                                      rows="3"></textarea>
+                        </div>
+
+                        <button type="submit" class="lims-btn lims-btn-success">
+                            تأیید درخواست
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanReject)
+                {
+                    <form asp-area="Admin"
+                          asp-controller="Requests"
+                          asp-action="Reject"
+                          asp-route-id="@request.Id"
+                          method="post">
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label" for="Reason">
+                                دلیل رد درخواست
+                            </label>
+
+                            <textarea name="Reason"
+                                      id="Reason"
+                                      class="lims-textarea"
+                                      rows="3"
+                                      required></textarea>
+                        </div>
+
+                        <button type="submit" class="lims-btn lims-btn-danger">
+                            رد درخواست
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanCancel)
+                {
+                    <form asp-area="Admin"
+                          asp-controller="Requests"
+                          asp-action="Cancel"
+                          asp-route-id="@request.Id"
+                          method="post">
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label" for="CancelReason">
+                                دلیل لغو (اختیاری)
+                            </label>
+
+                            <textarea name="Reason"
+                                      id="CancelReason"
+                                      class="lims-textarea"
+                                      rows="3"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="lims-btn lims-btn-danger"
+                                onclick="return confirm('آیا از لغو این درخواست اطمینان دارید؟');">
+                            لغو درخواست
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanFulfill)
+                {
+                    <form asp-area="Admin"
+                          asp-controller="Requests"
+                          asp-action="Fulfill"
+                          asp-route-id="@request.Id"
+                          method="post">
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label" for="sampleId">
+                                انتخاب نمونه ایجادشده
+                            </label>
+
+                            <select name="sampleId"
+                                    id="sampleId"
+                                    class="lims-select"
+                                    required>
+
+                                <option value="">انتخاب نمونه</option>
+
+                                @foreach (var sample in Model.Samples)
+                                {
+                                    <option value="@sample.Id">
+                                        @sample.SampleCode - @sample.Name
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <button type="submit" class="lims-btn lims-btn-success">
+                            تکمیل درخواست
+                        </button>
+                    </form>
+                }
+
+            </div>
+        </div>
+    }
+
+</div>

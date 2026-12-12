@@ -14,6 +14,8 @@
         "Archived",
         StringComparison.OrdinalIgnoreCase);
 
+    var targetStatus = isActive ? 2 : 1;
+
     var statusClass = Model.Status.ToLowerInvariant() switch
     {
         "active" => "lims-badge-success",
@@ -61,13 +63,45 @@
         </div>
 
         <div class="lims-header-actions">
+            @if (!isArchived)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Laboratories"
+                      asp-action="ChangeStatus"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      id="laboratoryStatusForm"
+                      class="lims-status-toggle-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="Status"
+                           value="@targetStatus"
+                           id="laboratoryStatusValue" />
+
+                    <label class="lims-toggle-wrapper">
+                        <span class="lims-toggle-label">
+                            @(isActive ? "آزمایشگاه فعال" : "آزمایشگاه غیرفعال")
+                        </span>
+
+                        <input type="checkbox"
+                               id="laboratoryStatusToggle"
+                               class="lims-toggle-input"
+                               checked="@isActive"
+                               onchange="changeLaboratoryStatus(this)" />
+
+                        <span class="lims-toggle-slider"></span>
+                    </label>
+                </form>
+            }
             <a asp-area="Admin"
                asp-controller="Laboratories"
                asp-action="Edit"
                asp-route-id="@Model.Id"
                class="lims-btn lims-btn-primary">
                 ویرایش آزمایشگاه
-            </a>
+            </a>            
 
             <a asp-area="Admin"
                asp-controller="Laboratories"
@@ -369,3 +403,27 @@
         </div>
     }
 </div>
+@section Scripts {
+    <script>
+        function changeLaboratoryStatus(toggle) {
+            const form = document.getElementById('laboratoryStatusForm');
+            const statusInput = document.getElementById('laboratoryStatusValue');
+
+            const isActive = toggle.checked;
+
+            const message = isActive
+                ? 'آیا از فعال‌سازی این آزمایشگاه اطمینان دارید؟'
+                : 'آیا از غیرفعال‌سازی این آزمایشگاه اطمینان دارید؟';
+
+            if (!confirm(message)) {
+                toggle.checked = !isActive;
+                return;
+            }
+
+            statusInput.value = isActive ? 1 : 2;
+
+            toggle.disabled = true;
+            form.submit();
+        }
+    </script>
+}

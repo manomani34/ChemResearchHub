@@ -1,0 +1,143 @@
+﻿@model ChemResearchHub.Web.Models.Lims.CreateProtocolViewModel
+
+@{
+    ViewData["Title"] = "ایجاد پروتکل";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <span class="lims-eyebrow">Protocol Management</span>
+            <h1>ایجاد پروتکل جدید</h1>
+            <p>ثبت یک پروتکل جدید برای آزمایشگاه</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-action="Index"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly"
+         class="lims-alert lims-alert-danger">
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>اطلاعات پروتکل</h2>
+        </div>
+
+        <form asp-action="Create" method="post" class="lims-form">
+            @Html.AntiForgeryToken()
+
+            <div class="lims-form-section">
+                <h3 class="lims-form-section-title">اطلاعات پایه</h3>
+                <p class="lims-form-section-description">
+                    اطلاعات شناسایی و نسخه اولیه پروتکل را وارد کن.
+                </p>
+
+                <div class="lims-form-grid">
+                    <div class="lims-form-group">
+                        <label asp-for="LaboratoryId" class="lims-form-label">
+                            آزمایشگاه <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="LaboratoryId" class="lims-select">
+                            <option value="">انتخاب آزمایشگاه</option>
+
+                            @foreach (var laboratory in Model.AvailableLaboratories)
+                            {
+                                <option value="@laboratory.Id">
+                                    @laboratory.Name (@laboratory.Code)
+                                </option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="LaboratoryId"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="ProtocolCode" class="lims-form-label">
+                            کد پروتکل <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="ProtocolCode"
+                               class="lims-input"
+                               maxlength="50"
+                               placeholder="مثلاً NMR-001" />
+
+                        <span asp-validation-for="ProtocolCode"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Name" class="lims-form-label">
+                            عنوان پروتکل <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Name"
+                               class="lims-input"
+                               maxlength="200"
+                               placeholder="عنوان پروتکل" />
+
+                        <span asp-validation-for="Name"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Version" class="lims-form-label">
+                            نسخه <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Version"
+                               class="lims-input"
+                               maxlength="50"
+                               placeholder="مثلاً 1.0" />
+
+                        <span asp-validation-for="Version"
+                              class="lims-form-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Description" class="lims-form-label">
+                            توضیحات
+                        </label>
+
+                        <textarea asp-for="Description"
+                                  class="lims-textarea"
+                                  rows="5"
+                                  maxlength="4000"
+                                  placeholder="توضیحات و هدف پروتکل"></textarea>
+
+                        <span asp-validation-for="Description"
+                              class="lims-form-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lims-form-actions">
+                <button type="submit" class="lims-btn lims-btn-primary">
+                    ثبت پروتکل
+                </button>
+
+                <a asp-action="Index"
+                   class="lims-btn lims-btn-secondary">
+                    انصراف
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

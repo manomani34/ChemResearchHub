@@ -1,0 +1,274 @@
+﻿@model ChemResearchHub.Web.Models.Lims.InventoryIndexViewModel
+
+@{
+    ViewData["Title"] = "مدیریت انبار";
+
+    var inventoryTypes = ViewBag.InventoryTypes as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    var inventoryStatuses = ViewBag.InventoryStatuses as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <h1>مدیریت انبار</h1>
+            <p>
+                مدیریت مواد شیمیایی، معرف‌ها، اقلام مصرفی و موجودی آزمایشگاه‌ها
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Inventory"
+               asp-action="Create"
+               class="lims-btn lims-btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                ثبت قلم جدید
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            @successMessage
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-alert lims-alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="lims-toolbar">
+        <form method="get"
+              asp-area="Admin"
+              asp-controller="Inventory"
+              asp-action="Index">
+
+            <div class="lims-toolbar">
+                <div>
+                    <label for="laboratoryId">آزمایشگاه</label>
+                    <select id="laboratoryId"
+                            name="laboratoryId"
+                            class="form-select">
+                        <option value="">انتخاب آزمایشگاه</option>
+
+                        @foreach (var laboratory in Model.Laboratories)
+                        {
+                            <option value="@laboratory.Id"
+                                    selected="@(Model.LaboratoryId == laboratory.Id)">
+                                @laboratory.Name
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label for="type">نوع قلم</label>
+                    <select id="type"
+                            name="type"
+                            class="form-select">
+                        <option value="">همه انواع</option>
+
+                        @foreach (var item in inventoryTypes)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(Model.Type == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label for="status">وضعیت</label>
+                    <select id="status"
+                            name="status"
+                            class="form-select">
+                        <option value="">همه وضعیت‌ها</option>
+
+                        @foreach (var item in inventoryStatuses)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(Model.Status == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit"
+                        class="lims-btn lims-btn-primary">
+                    <i class="bi bi-funnel"></i>
+                    اعمال فیلتر
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Inventory"
+                   asp-action="Index"
+                   class="lims-btn lims-btn-secondary">
+                    پاک کردن فیلتر
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="lims-header-count">
+        تعداد اقلام:
+        <strong>@Model.TotalCount</strong>
+    </div>
+
+    @if (!Model.LaboratoryId.HasValue)
+    {
+        <div class="lims-info-card">
+            <p>
+                برای مشاهده موجودی، ابتدا یک آزمایشگاه انتخاب کنید.
+            </p>
+        </div>
+    }
+    else if (Model.Items.Count == 0)
+    {
+        <div class="lims-empty">
+            <h3>قلمی در انبار پیدا نشد</h3>
+            <p>
+                برای این آزمایشگاه با فیلترهای انتخاب‌شده قلمی ثبت نشده است.
+            </p>
+            <a asp-area="Admin"
+               asp-controller="Inventory"
+               asp-action="Create"
+               class="lims-btn lims-btn-primary">
+                ثبت اولین قلم
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="lims-table-card">
+            <div class="lims-table-heading">
+                <h2>اقلام انبار</h2>
+            </div>
+
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>کد قلم</th>
+                            <th>نام قلم</th>
+                            <th>نوع</th>
+                            <th>موجودی قابل استفاده</th>
+                            <th>حداقل موجودی</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            var statusClass = item.Status switch
+                            {
+                                "active" => "lims-badge-success",
+                                "inactive" => "lims-badge-warning",
+                                "discontinued" => "lims-badge-danger",
+                                _ => "lims-badge-neutral"
+                            };
+
+                            var statusLabel = item.Status switch
+                            {
+                                "active" => "فعال",
+                                "inactive" => "غیرفعال",
+                                "discontinued" => "از رده خارج‌شده",
+                                _ => item.Status
+                            };
+
+                            var typeLabel = item.Type switch
+                            {
+                                "chemical" => "ماده شیمیایی",
+                                "reagent" => "معرف آزمایشگاهی",
+                                "solvent" => "حلال",
+                                "consumable" => "اقلام مصرفی",
+                                "referenceMaterial" => "ماده مرجع",
+                                "standard" => "استاندارد",
+                                "glassware" => "ظروف شیشه‌ای",
+                                "other" => "سایر",
+                                _ => item.Type
+                            };
+
+                            var isLowStock =
+                                item.TotalAvailableQuantity <= item.MinimumStockLevel;
+
+                            <tr>
+                                <td>
+                                    <span class="lims-reference">
+                                        @item.ItemCode
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="lims-table-primary-text">
+                                        @item.Name
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.CasNumber))
+                                    {
+                                        <div class="lims-table-secondary-text">
+                                            CAS: @item.CasNumber
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>@typeLabel</td>
+
+                                <td>
+                                    <span class="@(isLowStock ? "lims-badge-warning" : "lims-badge-success")">
+                                        @item.TotalAvailableQuantity.ToString("N3")
+                                        @item.DefaultUnit
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @item.MinimumStockLevel.ToString("N3")
+                                    @item.DefaultUnit
+                                </td>
+
+                                <td>
+                                    <span class="lims-badge @statusClass">
+                                        @statusLabel
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a asp-area="Admin"
+                                       asp-controller="Inventory"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="lims-table-link">
+                                        مشاهده جزئیات
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

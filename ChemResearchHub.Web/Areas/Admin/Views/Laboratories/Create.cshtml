@@ -58,15 +58,14 @@
                 </h2>
 
                 <p class="lims-form-section-description">
-                    نام و کد یکتای آزمایشگاه را وارد کنید.
+                    نام، کد و مدیر اولیه آزمایشگاه را مشخص کنید.
                 </p>
 
                 <div class="lims-form-grid">
 
                     <div class="lims-form-group">
                         <label asp-for="Name"
-                               class="lims-form-label">
-                        </label>
+                               class="lims-form-label"></label>
 
                         <input asp-for="Name"
                                class="lims-input"
@@ -75,14 +74,12 @@
                                autocomplete="off" />
 
                         <span asp-validation-for="Name"
-                              class="lims-field-validation-error">
-                        </span>
+                              class="lims-field-validation-error"></span>
                     </div>
 
                     <div class="lims-form-group">
                         <label asp-for="Code"
-                               class="lims-form-label">
-                        </label>
+                               class="lims-form-label"></label>
 
                         <input asp-for="Code"
                                class="lims-input"
@@ -96,25 +93,39 @@
                         </span>
 
                         <span asp-validation-for="Code"
-                              class="lims-field-validation-error">
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="InitialManagerUserId"
+                               class="lims-form-label"></label>
+
+                        <select asp-for="InitialManagerUserId"
+                                asp-items="Model.AvailableManagers"
+                                class="lims-input">
+                            <option value="">-- انتخاب مدیر اولیه آزمایشگاه --</option>
+                        </select>
+
+                        <span class="lims-form-hint">
+                            مدیر اولیه پس از ثبت آزمایشگاه با نقش LaboratoryManager به آن اضافه می‌شود.
                         </span>
+
+                        <span asp-validation-for="InitialManagerUserId"
+                              class="lims-field-validation-error"></span>
                     </div>
 
                     <div class="lims-form-group lims-form-group-full">
                         <label asp-for="Description"
-                               class="lims-form-label">
-                        </label>
+                               class="lims-form-label"></label>
 
                         <textarea asp-for="Description"
                                   class="lims-textarea"
                                   rows="5"
                                   maxlength="1000"
-                                  placeholder="توضیحات یا معرفی کوتاه آزمایشگاه...">
-                        </textarea>
+                                  placeholder="توضیحات یا معرفی کوتاه آزمایشگاه..."></textarea>
 
                         <span asp-validation-for="Description"
-                              class="lims-field-validation-error">
-                        </span>
+                              class="lims-field-validation-error"></span>
                     </div>
 
                 </div>

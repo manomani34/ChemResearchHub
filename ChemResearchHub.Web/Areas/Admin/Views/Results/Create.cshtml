@@ -1,0 +1,373 @@
+﻿
+@model ChemResearchHub.Web.Models.Lims.CreateResultPageViewModel
+
+@{
+    ViewData["Title"] = "ثبت نتیجه جدید";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+<div class="lims-form-page lims-results-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">RESULT MANAGEMENT</div>
+            <h1>ثبت نتیجه جدید</h1>
+            <p>اطلاعات نتیجه و ارتباط آن با آزمایش و نمونه را وارد کنید.</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Results"
+               asp-action="Index"
+               asp-route-laboratoryId="@Model.Result.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+    <div class="lims-form-card">
+        <form asp-area="Admin"
+              asp-controller="Results"
+              asp-action="Create"
+              method="post"
+              class="lims-form">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="lims-validation-summary"></div>
+
+            <div class="lims-form-section">
+                <h2 class="lims-form-section-title">اطلاعات اصلی</h2>
+
+                <p class="lims-form-section-description">
+                    آزمایشگاه، آزمایش و نمونه مرتبط با این نتیجه را مشخص کنید.
+                </p>
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Result.LaboratoryId"
+                               class="lims-form-label">
+                            آزمایشگاه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="Result.LaboratoryId"
+                                class="lims-select"
+                                id="laboratoryId"
+                                required>
+                            <option value="">انتخاب آزمایشگاه</option>
+
+                            @foreach (var laboratory in Model.Laboratories)
+                            {
+                                <option value="@laboratory.Id">
+                                    @laboratory.Name (@laboratory.Code)
+                                </option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="Result.LaboratoryId"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Result.ExperimentId"
+                               class="lims-form-label">
+                            آزمایش
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="Result.ExperimentId"
+                                class="lims-select"
+                                id="experimentId"
+                                required>
+                            <option value="">انتخاب آزمایش</option>
+
+                            @foreach (var experiment in Model.Experiments)
+                            {
+                                <option value="@experiment.Id"
+                                        data-sample-id="@experiment.SampleId">
+                                    @experiment.Title
+                                </option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="Result.ExperimentId"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Result.SampleId"
+                               class="lims-form-label">
+                            نمونه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <select asp-for="Result.SampleId"
+                                class="lims-select"
+                                id="sampleId"
+                                required>
+                            <option value="">انتخاب نمونه</option>
+
+                            @foreach (var sample in Model.Samples)
+                            {
+                                <option value="@sample.Id">
+                                    @sample.SampleCode
+                                </option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="Result.SampleId"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="lims-form-section">
+                <h2 class="lims-form-section-title">مشخصات نتیجه</h2>
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group">
+                        <label asp-for="Result.ResultCode"
+                               class="lims-form-label">
+                            کد نتیجه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Result.ResultCode"
+                               class="lims-input"
+                               maxlength="50"
+                               dir="ltr"
+                               placeholder="RES-2026-001" />
+
+                        <span class="lims-form-hint">
+                            فقط حروف بزرگ انگلیسی، عدد، خط تیره و زیرخط.
+                        </span>
+
+                        <span asp-validation-for="Result.ResultCode"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label asp-for="Result.Title"
+                               class="lims-form-label">
+                            عنوان نتیجه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Result.Title"
+                               class="lims-input"
+                               maxlength="200"
+                               placeholder="عنوان نتیجه آزمایش" />
+
+                        <span asp-validation-for="Result.Title"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Result.InstrumentId"
+                               class="lims-form-label">
+                            دستگاه
+                        </label>
+
+                        <select asp-for="Result.InstrumentId"
+                                class="lims-select"
+                                id="instrumentId">
+                            <option value="">بدون دستگاه</option>
+
+                            @foreach (var instrument in Model.Instruments)
+                            {
+                                <option value="@instrument.Id">
+                                    @instrument.InstrumentCode - @instrument.Name
+                                </option>
+                            }
+                        </select>
+
+                        <span class="lims-form-hint">
+                            انتخاب دستگاه اختیاری است.
+                        </span>
+
+                        <span asp-validation-for="Result.InstrumentId"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Result.Description"
+                               class="lims-form-label">
+                            توضیحات
+                        </label>
+
+                        <textarea asp-for="Result.Description"
+                                  class="lims-textarea"
+                                  rows="4"
+                                  maxlength="4000"
+                                  placeholder="توضیحات تکمیلی درباره نتیجه..."></textarea>
+
+                        <span asp-validation-for="Result.Description"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="lims-alert lims-alert-info">
+                نتیجه پس از ثبت در وضعیت پیش‌نویس قرار می‌گیرد.
+                برای ارسال به بررسی، ابتدا باید حداقل یک پارامتر به آن اضافه کنید.
+            </div>
+
+            <div class="lims-form-actions">
+                <button type="submit"
+                        class="lims-btn lims-btn-primary lims-btn-lg">
+                    ثبت نتیجه
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Results"
+                   asp-action="Index"
+                   asp-route-laboratoryId="@Model.Result.LaboratoryId"
+                   class="lims-btn lims-btn-secondary lims-btn-lg">
+                    انصراف
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+            const laboratorySelect = document.getElementById("laboratoryId");
+            const experimentSelect = document.getElementById("experimentId");
+            const sampleSelect = document.getElementById("sampleId");
+            const instrumentSelect = document.getElementById("instrumentId");
+
+            if (
+                !laboratorySelect ||
+                !experimentSelect ||
+                !sampleSelect ||
+                !instrumentSelect
+            ) {
+                return;
+            }
+
+            const endpoint = '@Url.Action("GetLaboratoryData", "Results", new { area = "Admin" })';
+
+            function resetSelect(select, placeholder) {
+                select.innerHTML = "";
+
+                const option = document.createElement("option");
+                option.value = "";
+                option.textContent = placeholder;
+
+                select.appendChild(option);
+            }
+
+            function addOption(select, value, text) {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = text;
+
+                select.appendChild(option);
+            }
+
+            function updateSampleFromExperiment() {
+                const selectedOption =
+                    experimentSelect.options[experimentSelect.selectedIndex];
+
+                const sampleId = selectedOption?.dataset.sampleId;
+
+                if (sampleId) {
+                    sampleSelect.value = sampleId;
+                }
+            }
+
+            experimentSelect.addEventListener(
+                "change",
+                updateSampleFromExperiment
+            );
+
+            laboratorySelect.addEventListener("change", async () => {
+                const laboratoryId = laboratorySelect.value;
+
+                resetSelect(experimentSelect, "انتخاب آزمایش");
+                resetSelect(sampleSelect, "انتخاب نمونه");
+                resetSelect(instrumentSelect, "بدون دستگاه");
+
+                if (!laboratoryId) {
+                    return;
+                }
+
+                laboratorySelect.disabled = true;
+
+                try {
+                    const url = `${endpoint}?laboratoryId=${encodeURIComponent(laboratoryId)}`;
+
+                    const response = await fetch(url, {
+                        method: "GET",
+                        headers: {
+                            "Accept": "application/json"
+                        },
+                        credentials: "same-origin"
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(
+                            `دریافت اطلاعات آزمایشگاه ناموفق بود. Status: ${response.status}`
+                        );
+                    }
+
+                    const data = await response.json();
+
+                    for (const sample of data.samples) {
+                        addOption(
+                            sampleSelect,
+                            sample.id,
+                            sample.sampleCode
+                        );
+                    }
+
+                    for (const experiment of data.experiments) {
+                        const option = document.createElement("option");
+
+                        option.value = experiment.id;
+                        option.textContent = experiment.title;
+                        option.dataset.sampleId = experiment.sampleId;
+
+                        experimentSelect.appendChild(option);
+                    }
+
+                    for (const instrument of data.instruments) {
+                        addOption(
+                            instrumentSelect,
+                            instrument.id,
+                            `${instrument.instrumentCode} - ${instrument.name}`
+                        );
+                    }
+                }
+                catch (error) {
+                    console.error(
+                        "Failed to load laboratory data:",
+                        error
+                    );
+
+                    alert(
+                        "دریافت اطلاعات آزمایشگاه ناموفق بود. لطفاً دوباره تلاش کنید."
+                    );
+                }
+                finally {
+                    laboratorySelect.disabled = false;
+                }
+            });
+        })();
+    </script>
+}

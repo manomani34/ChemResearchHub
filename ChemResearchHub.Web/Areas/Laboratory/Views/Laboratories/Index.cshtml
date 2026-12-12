@@ -1,0 +1,121 @@
+﻿@model LaboratoryDashboardViewModel
+
+@{
+    ViewData["Title"] = "آزمایشگاه من";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">Laboratory Information Management System</div>
+            <h1>آزمایشگاه من</h1>
+            <p>
+                آزمایشگاه‌هایی که در آن‌ها عضو هستید و اطلاعات مربوط به آن‌ها.
+            </p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-info-card">
+            <div class="lims-module-content">
+                <h3>خطا در دریافت اطلاعات</h3>
+                <p>@Model.ErrorMessage</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="lims-section-heading">
+            <h2>آزمایشگاه‌های من</h2>
+            <span class="lims-section-total">
+                @Model.TotalCount آزمایشگاه
+            </span>
+        </div>
+
+        @if (Model.Laboratories.Count == 0)
+        {
+            <div class="lims-info-card">
+                <div class="lims-module-content">
+                    <h3>هنوز عضو آزمایشگاهی نیستید</h3>
+                    <p>
+                        در حال حاضر هیچ آزمایشگاهی برای حساب کاربری شما ثبت نشده است.
+                        در صورت نیاز با مدیر سامانه تماس بگیرید.
+                    </p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="lims-modules-grid">
+                @foreach (var laboratory in Model.Laboratories)
+                {
+                    <a asp-area="Laboratory"
+                       asp-controller="Laboratories"
+                       asp-action="Details"
+                       asp-route-id="@laboratory.Id"
+                       class="lims-module-card">
+
+                        <div class="lims-module-icon">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M9 3h6" />
+                                <path d="M10 3v6.5l-5.2 8.2A2.8 2.8 0 0 0 7.2 22h9.6a2.8 2.8 0 0 0 2.4-4.3L14 9.5V3" />
+                                <path d="M8 15h8" />
+                                <path d="M9.5 18h5" />
+                            </svg>
+                        </div>
+
+                        <div class="lims-module-content">
+                            <h3>@laboratory.Name</h3>
+
+                            <p>
+                                کد آزمایشگاه:
+                                <strong>@laboratory.Code</strong>
+                            </p>
+
+                            @if (!string.IsNullOrWhiteSpace(laboratory.Description))
+                            {
+                                <p>@laboratory.Description</p>
+                            }
+
+                            <p>
+                                تعداد اعضا:
+                                <strong>@laboratory.MemberCount</strong>
+                            </p>
+
+                            <p>
+                                وضعیت:
+                                <strong>@laboratory.Status</strong>
+                            </p>
+                        </div>
+
+                        <div class="lims-module-arrow">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="m9 18 6-6-6-6" />
+                            </svg>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    }
+</div>

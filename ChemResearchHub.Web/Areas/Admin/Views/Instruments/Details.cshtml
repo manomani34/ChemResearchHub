@@ -1,0 +1,425 @@
+﻿
+@model ChemResearchHub.Web.Models.Lims.InstrumentDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات تجهیز";
+
+    var statusLabel = Model.Status switch
+    {
+        "available" => "آماده استفاده",
+        "inUse" => "در حال استفاده",
+        "underMaintenance" => "در حال تعمیر",
+        "outOfService" => "خارج از سرویس",
+        "retired" => "بازنشسته",
+        _ => Model.Status
+    };
+
+    var statusClass = Model.Status switch
+    {
+        "available" => "lims-badge-success",
+        "inUse" => "lims-badge-warning",
+        "underMaintenance" => "lims-badge-warning",
+        "outOfService" => "lims-badge-danger",
+        "retired" => "lims-badge-neutral",
+        _ => "lims-badge-neutral"
+    };
+
+    var typeLabel = Model.Type switch
+    {
+        "nmrSpectrometer" => "طیف‌سنج NMR",
+        "massSpectrometer" => "طیف‌سنج جرمی",
+        "chromatograph" => "کروماتوگراف",
+        "spectrophotometer" => "اسپکتروفتومتر",
+        "microscope" => "میکروسکوپ",
+        "centrifuge" => "سانتریفیوژ",
+        "balance" => "ترازو",
+        "phMeter" => "pH متر",
+        "thermalAnalyzer" => "آنالیزور حرارتی",
+        "other" => "سایر",
+        _ => Model.Type
+    };
+}
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+
+    <div class="lims-header">
+        <div>
+            <h1>@Model.Name</h1>
+            <p>جزئیات و مدیریت تجهیز آزمایشگاهی</p>
+        </div>
+
+        <div class="lims-header-actions">
+            @if (Model.Status != "retired")
+            {
+                <a asp-area="Admin"
+                   asp-controller="Instruments"
+                   asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="lims-btn lims-btn-primary">
+                    ویرایش اطلاعات
+                </a>
+            }
+
+            <a asp-area="Admin"
+               asp-controller="Instruments"
+               asp-action="Index"
+               asp-route-laboratoryId="@Model.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            @successMessage
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            @errorMessage
+        </div>
+    }
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>اطلاعات تجهیز</h2>
+        </div>
+
+        <div class="lims-details-grid">
+
+            <div class="lims-detail-item">
+                <span>نام تجهیز</span>
+                <strong>@Model.Name</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>کد تجهیز</span>
+                <strong>@Model.InstrumentCode</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>نوع تجهیز</span>
+                <strong>@typeLabel</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>وضعیت</span>
+                <strong>
+                    <span class="lims-badge @statusClass">
+                        @statusLabel
+                    </span>
+                </strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>سازنده</span>
+                <strong>@(Model.Manufacturer ?? "—")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>مدل</span>
+                <strong>@(Model.Model ?? "—")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>شماره سریال</span>
+                <strong>@(Model.SerialNumber ?? "—")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>محل استقرار</span>
+                <strong>@(Model.Location ?? "—")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>تاریخ ثبت</span>
+                <strong>@Model.RegisteredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span>آخرین به‌روزرسانی</span>
+                <strong>@Model.UpdatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong>
+            </div>
+
+            @if (Model.RetiredAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span>تاریخ بازنشستگی</span>
+                    <strong>@Model.RetiredAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</strong>
+                </div>
+            }
+
+            <div class="lims-detail-item lims-detail-item-full">
+                <span>توضیحات</span>
+                <p>@(Model.Description ?? "توضیحاتی ثبت نشده است.")</p>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>عملیات و وضعیت تجهیز</h2>
+        </div>
+
+        <div class="lims-action-grid">
+
+            @if (Model.Status == "available")
+            {
+                <form asp-action="MarkInUse"
+                      asp-route-id="@Model.Id"
+                      method="post">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        شروع استفاده
+                    </button>
+                </form>
+            }
+
+            @if (Model.Status == "inUse")
+            {
+                <form asp-action="MarkAvailable"
+                      asp-route-id="@Model.Id"
+                      method="post">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        آزاد کردن تجهیز
+                    </button>
+                </form>
+            }
+
+            @if (Model.Status != "retired" &&
+                 Model.Status != "underMaintenance" &&
+                 Model.Status != "inUse")
+            {
+                <form asp-action="MarkOutOfService"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      class="lims-inline-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="text"
+                           name="Reason"
+                           class="form-control"
+                           maxlength="1000"
+                           placeholder="دلیل خارج کردن از سرویس"
+                           required />
+
+                    <button type="submit" class="lims-btn lims-btn-danger">
+                        خارج کردن از سرویس
+                    </button>
+                </form>
+            }
+
+            @if (Model.Status == "outOfService")
+            {
+                <form asp-action="RestoreService"
+                      asp-route-id="@Model.Id"
+                      method="post">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        بازگرداندن به سرویس
+                    </button>
+                </form>
+            }
+
+            @if (Model.Status != "retired" &&
+                 Model.Status != "inUse" &&
+                 Model.Status != "underMaintenance")
+            {
+                <form asp-action="Retire"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      onsubmit="return confirm('آیا از بازنشسته کردن این تجهیز مطمئن هستید؟');">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-danger">
+                        بازنشسته کردن تجهیز
+                    </button>
+                </form>
+            }
+
+        </div>
+    </div>
+
+    @if (Model.Status != "retired" &&
+         Model.Status != "inUse" &&
+         Model.Status != "underMaintenance")
+    {
+        <div class="lims-table-card">
+            <div class="lims-table-heading">
+                <h2>برنامه‌ریزی تعمیر و نگهداری</h2>
+            </div>
+
+            <form asp-action="ScheduleMaintenance"
+                  asp-route-id="@Model.Id"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group">
+                        <label for="Type">نوع تعمیر</label>
+
+                        <select name="Type"
+                                id="Type"
+                                class="form-select"
+                                required>
+                            <option value="">انتخاب نوع</option>
+                            <option value="preventive">پیشگیرانه</option>
+                            <option value="corrective">اصلاحی</option>
+                            <option value="calibration">کالیبراسیون</option>
+                            <option value="inspection">بازرسی</option>
+                        </select>
+                    </div>
+
+                    <div class="lims-form-group">
+                        <label for="ScheduledAt">زمان برنامه‌ریزی‌شده</label>
+
+                        <input type="datetime-local"
+                               id="ScheduledAt"
+                               name="ScheduledAt"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label for="Description">شرح تعمیر و نگهداری</label>
+
+                        <textarea id="Description"
+                                  name="Description"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="2000"
+                                  required></textarea>
+                    </div>
+
+                </div>
+
+                <div class="lims-form-actions">
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        ثبت برنامه تعمیر
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    }
+
+    <div class="lims-table-card">
+        <div class="lims-table-heading">
+            <h2>سوابق تعمیر و نگهداری</h2>
+        </div>
+
+        @if (Model.MaintenanceRecords.Count == 0)
+        {
+            <div class="lims-empty">
+                هنوز سابقه‌ای برای تعمیر و نگهداری این تجهیز ثبت نشده است.
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>نوع</th>
+                            <th>شرح</th>
+                            <th>زمان برنامه‌ریزی</th>
+                            <th>وضعیت</th>
+                            <th>زمان تکمیل</th>
+                            <th>توضیحات تکمیل</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var record in Model.MaintenanceRecords.OrderByDescending(x => x.ScheduledAt))
+                        {
+                            var maintenanceLabel = record.Type switch
+                            {
+                                "preventive" => "پیشگیرانه",
+                                "corrective" => "اصلاحی",
+                                "calibration" => "کالیبراسیون",
+                                "inspection" => "بازرسی",
+                                _ => record.Type
+                            };
+
+                            <tr>
+                                <td>@maintenanceLabel</td>
+                                <td>@record.Description</td>
+                                <td>@record.ScheduledAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+
+                                <td>
+                                    @if (record.IsCompleted)
+                                    {
+                                        <span class="lims-badge lims-badge-success">
+                                            تکمیل‌شده
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="lims-badge lims-badge-warning">
+                                            در انتظار انجام
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @(record.CompletedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—")
+                                </td>
+
+                                <td>@(record.CompletionNotes ?? "—")</td>
+
+                                <td>
+                                    @if (!record.IsCompleted)
+                                    {
+                                        <form asp-action="CompleteMaintenance"
+                                              asp-route-id="@Model.Id"
+                                              asp-route-maintenanceId="@record.Id"
+                                              method="post">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="text"
+                                                   name="CompletionNotes"
+                                                   class="form-control"
+                                                   maxlength="2000"
+                                                   placeholder="توضیحات تکمیل" />
+
+                                            <button type="submit"
+                                                    class="lims-btn lims-btn-primary">
+                                                تکمیل تعمیر
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+</div>
+

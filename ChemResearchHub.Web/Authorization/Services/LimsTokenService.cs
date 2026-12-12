@@ -54,16 +54,22 @@ public sealed class LimsTokenService : ILimsTokenService
         var privateKeyPem = _configuration["LimsJwt:PrivateKeyPem"];
 
         if (string.IsNullOrWhiteSpace(issuer))
+        {
             throw new InvalidOperationException(
                 "LimsJwt:Issuer is not configured.");
+        }
 
         if (string.IsNullOrWhiteSpace(audience))
+        {
             throw new InvalidOperationException(
                 "LimsJwt:Audience is not configured.");
+        }
 
         if (string.IsNullOrWhiteSpace(privateKeyPem))
+        {
             throw new InvalidOperationException(
                 "LimsJwt:PrivateKeyPem is not configured.");
+        }
 
         var lifetimeMinutes =
             _configuration.GetValue<int?>(
@@ -79,54 +85,43 @@ public sealed class LimsTokenService : ILimsTokenService
 
         var roleNames = await _userManager.GetRolesAsync(user);
 
-        var isAdmin = roleNames.Any(role =>
-            string.Equals(
-                role,
-                "Admin",
-                StringComparison.OrdinalIgnoreCase));
-
+        // Only explicitly assigned and valid Laboratory permissions
+        // from the user's roles are included in the LIMS token.
+        // Admin role does not automatically grant Laboratory permissions.
         var permissions = new HashSet<string>(
             StringComparer.OrdinalIgnoreCase);
 
-        if (isAdmin)
+        foreach (var roleName in roleNames)
         {
-            foreach (var permission in PermissionCatalog.All)
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var role = await _roleManager.FindByNameAsync(roleName);
+
+            if (role is null)
+                continue;
+
+            var roleClaims = await _roleManager.GetClaimsAsync(role);
+
+            foreach (var claim in roleClaims)
             {
-                if (permission.Name.StartsWith(
+                if (!string.Equals(
+                        claim.Type,
+                        PermissionConstants.ClaimType,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!claim.Value.StartsWith(
                         "Laboratory.",
                         StringComparison.OrdinalIgnoreCase))
                 {
-                    permissions.Add(permission.Name);
-                }
-            }
-        }
-        else
-        {
-            foreach (var roleName in roleNames)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                var role =
-                    await _roleManager.FindByNameAsync(roleName);
-
-                if (role is null)
                     continue;
+                }
 
-                var roleClaims =
-                    await _roleManager.GetClaimsAsync(role);
-
-                foreach (var claim in roleClaims)
+                if (PermissionCatalog.Exists(claim.Value))
                 {
-                    if (claim.Type != PermissionConstants.ClaimType)
-                        continue;
-
-                    if (claim.Value.StartsWith(
-                            "Laboratory.",
-                            StringComparison.OrdinalIgnoreCase) &&
-                        PermissionCatalog.Exists(claim.Value))
-                    {
-                        permissions.Add(claim.Value);
-                    }
+                    permissions.Add(claim.Value);
                 }
             }
         }

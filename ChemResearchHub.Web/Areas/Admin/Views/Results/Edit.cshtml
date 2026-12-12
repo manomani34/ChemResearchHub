@@ -1,0 +1,126 @@
+﻿@model ChemResearchHub.Web.Models.Lims.EditResultPageViewModel
+
+@{
+    ViewData["Title"] = "ویرایش نتیجه";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+<div class="lims-form-page lims-results-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">RESULT MANAGEMENT</div>
+            <h1>ویرایش نتیجه</h1>
+            <p>ویرایش اطلاعات نتیجه آزمایشگاهی</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-area="Admin"
+               asp-controller="Results"
+               asp-action="Details"
+               asp-route-id="@Model.ResultId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به جزئیات
+            </a>
+        </div>
+    </div>
+
+    <div class="lims-form-card">
+        <form asp-area="Admin"
+              asp-controller="Results"
+              asp-action="Edit"
+              asp-route-id="@Model.ResultId"
+              method="post"
+              class="lims-form">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="lims-validation-summary"></div>
+
+            <div class="lims-form-section">
+                <h2 class="lims-form-section-title">اطلاعات نتیجه</h2>
+
+                <div class="lims-form-grid">
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Result.Title"
+                               class="lims-form-label">
+                            عنوان نتیجه
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <input asp-for="Result.Title"
+                               class="lims-input"
+                               maxlength="200" />
+
+                        <span asp-validation-for="Result.Title"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Result.InstrumentId"
+                               class="lims-form-label">
+                            دستگاه
+                        </label>
+
+                        <select asp-for="Result.InstrumentId"
+                                class="lims-select">
+                            <option value="">بدون دستگاه</option>
+
+                            @foreach (var instrument in Model.Instruments)
+                            {
+                                <option value="@instrument.Id">
+                                    @instrument.InstrumentCode - @instrument.Name
+                                </option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="Result.InstrumentId"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                    <div class="lims-form-group lims-form-group-full">
+                        <label asp-for="Result.Description"
+                               class="lims-form-label">
+                            توضیحات
+                        </label>
+
+                        <textarea asp-for="Result.Description"
+                                  class="lims-textarea"
+                                  rows="5"
+                                  maxlength="4000"></textarea>
+
+                        <span asp-validation-for="Result.Description"
+                              class="lims-field-validation-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="lims-form-actions">
+                <button type="submit"
+                        class="lims-btn lims-btn-primary lims-btn-lg">
+                    ذخیره تغییرات
+                </button>
+
+                <a asp-area="Admin"
+                   asp-controller="Results"
+                   asp-action="Details"
+                   asp-route-id="@Model.ResultId"
+                   class="lims-btn lims-btn-secondary lims-btn-lg">
+                    انصراف
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

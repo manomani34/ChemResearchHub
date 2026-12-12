@@ -395,6 +395,24 @@
         <span>داشبورد</span>
     </a>
 
+    @if (User.Identity?.IsAuthenticated == true)
+{
+    <a asp-area="User"
+       asp-controller="LaboratoryCreationRequests"
+       asp-action="Index"
+       class="sidebar-link @(IsActive("User", "LaboratoryCreationRequests"))">
+
+        <span class="sidebar-link-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3" />
+                <path d="M8 15h8M9 18h6" />
+            </svg>
+        </span>
+
+        <span>درخواست‌های ایجاد آزمایشگاه</span>
+    </a>
+}
+
     <a asp-area="Research"
        asp-controller="Projects"
        asp-action="Index"
@@ -522,11 +540,31 @@
     </a>
 
 
+        @if (User.HasClaim("Permission", "Laboratory.Laboratories.View"))
+    {
+        <div class="sidebar-section-title mt-4">آزمایشگاه</div>
+
+        <a asp-area="Laboratory"
+           asp-controller="Laboratories"
+           asp-action="Index"
+           class="sidebar-link @(IsActive("Laboratory", "Laboratories"))">
+
+            <span class="sidebar-link-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3" />
+                    <path d="M8 14h8M10 17h4" />
+                </svg>
+            </span>
+
+            <span>آزمایشگاه من</span>
+        </a>
+    }
+
     @if (User.IsInRole("Admin"))
     {
         <div class="sidebar-section-title mt-4">مدیریت</div>
 
-        <a asp-area="Admin"
+      @*   <a asp-area="Admin"
            asp-controller="Dashboard"
            asp-action="Index"
            class="sidebar-link @(IsActive("Admin", "Dashboard"))">
@@ -540,7 +578,7 @@
                 </svg>
             </span>
             <span>داشبورد مدیریت</span>
-        </a>
+        </a> *@
 
         
 <a asp-area="Admin"
@@ -557,6 +595,62 @@
 
     <span>مدیریت آزمایشگاه (LIMS)</span>
 </a>
+
+@* <a asp-area="Admin"
+   asp-controller="Results"
+   asp-action="Index"
+   class="sidebar-link @(IsActive("Admin", "Results"))">
+
+    <span class="sidebar-link-icon">
+        <svg viewBox="0 0 24 24"
+             width="19"
+             height="19"
+             aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <path d="m7 14 4-4 3 3 6-7" />
+            <path d="M16 6h4v4" />
+        </svg>
+    </span>
+
+    <span>مدیریت نتایج آزمایش‌ها (Results)</span>
+</a> *@
+
+@* <a asp-area="Admin"
+   asp-controller="Samples"
+   asp-action="Index"
+   class="sidebar-link @(IsActive("Admin", "Samples"))">
+
+    <span class="sidebar-link-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M6 7v13h12V7M9 7V4h6v3" />
+            <path d="M9 12h6M9 16h6" />
+        </svg>
+    </span>
+
+    <span>مدیریت نمونه‌ها (Samples)</span>
+</a> *@
+
+
+@* <a asp-area="Admin"
+   asp-controller="Experiments"
+   asp-action="Index"
+   class="sidebar-link @(IsActive("Admin", "Experiments"))">
+    <span class="sidebar-link-icon">
+        <svg viewBox="0 0 24 24"
+             width="19"
+             height="19"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+            <path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3" />
+            <path d="M8 15h8M10 12h4" />
+        </svg>
+    </span>
+    <span>مدیریت آزمایش‌ها (Experiments)</span>
+</a> *@
 
 
         <a asp-area="Admin"

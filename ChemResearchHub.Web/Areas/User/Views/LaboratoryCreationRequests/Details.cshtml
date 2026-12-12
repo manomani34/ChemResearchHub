@@ -1,0 +1,235 @@
+﻿@model ChemResearchHub.Web.Areas.User.Models.LaboratoryCreationRequests.LaboratoryCreationRequestDetailsViewModel
+@using ChemResearchHub.Domain.Entities.LaboratoryCreationRequest
+
+@{
+    ViewData["Title"] = "جزئیات درخواست آزمایشگاه";
+    var request = Model.Request;
+}
+
+<div class="container-fluid py-4" dir="rtl">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4>جزئیات درخواست آزمایشگاه</h4>
+            <span class="text-muted">@request.ReferenceCode</span>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            بازگشت به درخواست‌ها
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>اطلاعات درخواست</strong>
+
+            @switch (request.Status)
+            {
+                case LaboratoryCreationRequestStatus.Draft:
+                    <span class="badge bg-secondary">پیش‌نویس</span>
+                    break;
+                case LaboratoryCreationRequestStatus.Submitted:
+                    <span class="badge bg-info">ارسال‌شده</span>
+                    break;
+                case LaboratoryCreationRequestStatus.UnderReview:
+                    <span class="badge bg-primary">در حال بررسی</span>
+                    break;
+                case LaboratoryCreationRequestStatus.ChangesRequested:
+                    <span class="badge bg-warning text-dark">نیازمند اصلاح</span>
+                    break;
+                case LaboratoryCreationRequestStatus.Approved:
+                    <span class="badge bg-success">تأییدشده</span>
+                    break;
+                case LaboratoryCreationRequestStatus.Rejected:
+                    <span class="badge bg-danger">ردشده</span>
+                    break;
+                case LaboratoryCreationRequestStatus.Cancelled:
+                    <span class="badge bg-dark">لغوشده</span>
+                    break;
+            }
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="text-muted small">نام آزمایشگاه</label>
+                    <div class="fw-semibold">@request.Name</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">کد آزمایشگاه</label>
+                    <div dir="ltr" class="text-end">
+                        <code>@request.Code</code>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">مدیر اولیه</label>
+                    <div>@request.InitialManagerName</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">ثبت‌کننده درخواست</label>
+                    <div>@request.RequestedByUserName</div>
+                </div>
+
+                <div class="col-12">
+                    <label class="text-muted small">توضیحات</label>
+                    <div class="text-break">
+                        @(string.IsNullOrWhiteSpace(request.Description)
+                            ? "—"
+                            : request.Description)
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">تاریخ ایجاد</label>
+                    <div>@request.CreatedAt.ToString("yyyy/MM/dd HH:mm")</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">تاریخ ارسال</label>
+                    <div>
+                        @(request.SubmittedAtUtc?.ToString("yyyy/MM/dd HH:mm") ?? "—")
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">بررسی‌کننده</label>
+                    <div>@(request.ReviewerUserName ?? "—")</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">تاریخ بررسی</label>
+                    <div>
+                        @(request.ReviewedAtUtc?.ToString("yyyy/MM/dd HH:mm") ?? "—")
+                    </div>
+                </div>
+
+                @if (request.LimsLaboratoryId.HasValue)
+                {
+                    <div class="col-12">
+                        <label class="text-muted small">شناسه آزمایشگاه در LIMS</label>
+                        <div dir="ltr" class="text-end">
+                            <code>@request.LimsLaboratoryId</code>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.CanEdit || Model.CanSubmit || Model.CanCancel)
+        {
+            <div class="card-footer d-flex flex-wrap gap-2">
+                @if (Model.CanEdit)
+                {
+                    <a asp-action="Edit"
+                       asp-route-id="@request.Id"
+                       class="btn btn-outline-primary">
+                        ویرایش درخواست
+                    </a>
+                }
+
+                @if (Model.CanSubmit)
+                {
+                    <form asp-action="Submit"
+                          asp-route-id="@request.Id"
+                          method="post"
+                          onsubmit="return confirm('درخواست برای بررسی ارسال شود؟');">
+                        <input type="hidden"
+                               name="rowVersion"
+                               value="@Convert.ToBase64String(request.RowVersion)" />
+
+                        <button type="submit" class="btn btn-success">
+                            ارسال برای بررسی
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanCancel)
+                {
+                    <form asp-action="Cancel"
+                          asp-route-id="@request.Id"
+                          method="post"
+                          onsubmit="return confirm('آیا از لغو این درخواست مطمئن هستید؟');">
+                        <input type="hidden"
+                               name="rowVersion"
+                               value="@Convert.ToBase64String(request.RowVersion)" />
+
+                        <button type="submit" class="btn btn-outline-danger">
+                            لغو درخواست
+                        </button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <strong>تاریخچه گردش درخواست</strong>
+        </div>
+
+        <div class="card-body">
+            @if (Model.History.Count == 0)
+            {
+                <p class="text-muted text-center mb-0">
+                    تاریخچه‌ای برای این درخواست ثبت نشده است.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>وضعیت قبلی</th>
+                                <th>وضعیت جدید</th>
+                                <th>انجام‌دهنده</th>
+                                <th>توضیحات</th>
+                                <th>تاریخ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.History)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (item.PreviousStatus.HasValue)
+                                        {
+                                            @item.PreviousStatus.Value
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td>@item.NewStatus</td>
+                                    <td>@item.PerformedByUserName</td>
+                                    <td class="text-break">
+                                        @(string.IsNullOrWhiteSpace(item.Comment)
+                                            ? "—"
+                                            : item.Comment)
+                                    </td>
+                                    <td class="text-nowrap">
+                                        @item.CreatedAt.ToString("yyyy/MM/dd HH:mm")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

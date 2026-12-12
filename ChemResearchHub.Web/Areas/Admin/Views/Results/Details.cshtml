@@ -1,0 +1,755 @@
+﻿@using System.Globalization
+@model ChemResearchHub.Web.Models.Lims.ResultDetailsViewModel
+
+@{
+    ViewData["Title"] = "جزئیات نتیجه";
+
+    var result = Model.Result;
+    var persianCulture = CultureInfo.GetCultureInfo("fa-IR");
+
+    string StatusText(string status) => status?.ToLowerInvariant() switch
+    {
+        "draft" => "پیش‌نویس",
+        "submitted" => "ارسال‌شده",
+        "underreview" => "در حال بررسی",
+        "approved" => "تأییدشده",
+        "rejected" => "ردشده",
+        "archived" => "بایگانی‌شده",
+        _ => status
+    };
+
+    string StatusClass(string status) => status?.ToLowerInvariant() switch
+    {
+        "draft" => "lims-badge-neutral",
+        "submitted" => "lims-badge-info",
+        "underreview" => "lims-badge-warning",
+        "approved" => "lims-badge-success",
+        "rejected" => "lims-badge-danger",
+        "archived" => "lims-badge-neutral",
+        _ => "lims-badge-neutral"
+    };
+
+    string ValueTypeText(string valueType) => valueType?.ToLowerInvariant() switch
+    {
+        "numeric" => "عددی",
+        "text" => "متنی",
+        "boolean" => "بولی",
+        "date" => "تاریخ",
+        _ => valueType
+    };
+
+    var entryColumnCount = result.CanManageEntries ? 7 : 6;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/lims.css" asp-append-version="true" />
+}
+
+<div class="lims-details-page lims-results-page">
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            <div>@successMessage</div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>@errorMessage</div>
+        </div>
+    }
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">RESULT MANAGEMENT</div>
+            <h1>جزئیات نتیجه</h1>
+            <p>
+                <span class="lims-reference" dir="ltr">@result.ResultCode</span>
+                @result.Title
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+            <span class="lims-badge @StatusClass(result.Status)">
+                <span class="lims-badge-dot"></span>
+                @StatusText(result.Status)
+            </span>
+
+            @if (result.CanEdit)
+            {
+                <a asp-area="Admin"
+                   asp-controller="Results"
+                   asp-action="Edit"
+                   asp-route-id="@result.Id"
+                   class="lims-btn lims-btn-secondary">
+                    ویرایش اطلاعات
+                </a>
+            }
+
+            <a asp-area="Admin"
+               asp-controller="Results"
+               asp-action="Index"
+               asp-route-laboratoryId="@result.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(result.RejectionReason))
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>دلیل رد نتیجه</strong>
+                <p>@result.RejectionReason</p>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(result.ReviewComments))
+    {
+        <div class="lims-alert lims-alert-info">
+            <div>
+                <strong>توضیحات بررسی</strong>
+                <p>@result.ReviewComments</p>
+            </div>
+        </div>
+    }
+
+    <div class="lims-details-card">
+
+        <div class="lims-section-heading">
+            <h2>اطلاعات اصلی</h2>
+        </div>
+
+        <div class="lims-details-grid">
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کد نتیجه</span>
+                <strong dir="ltr">@result.ResultCode</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">عنوان</span>
+                <strong>@result.Title</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">وضعیت</span>
+                <strong>
+                    <span class="lims-badge @StatusClass(result.Status)">
+                        @StatusText(result.Status)
+                    </span>
+                </strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه آزمایشگاه</span>
+                <strong dir="ltr">@result.LaboratoryId</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه آزمایش</span>
+                <strong dir="ltr">@result.ExperimentId</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه نمونه</span>
+                <strong dir="ltr">@result.SampleId</strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه دستگاه</span>
+                <strong dir="ltr">
+                    @(result.InstrumentId?.ToString() ?? "—")
+                </strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ ثبت</span>
+                <strong dir="ltr">
+                    @result.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                </strong>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">آخرین به‌روزرسانی</span>
+                <strong dir="ltr">
+                    @result.UpdatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                </strong>
+            </div>
+
+            @if (result.SubmittedAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ ارسال</span>
+                    <strong dir="ltr">
+                        @result.SubmittedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                    </strong>
+                </div>
+            }
+
+            @if (result.ReviewedAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ بررسی</span>
+                    <strong dir="ltr">
+                        @result.ReviewedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                    </strong>
+                </div>
+            }
+
+            @if (result.ArchivedAt.HasValue)
+            {
+                <div class="lims-detail-item">
+                    <span class="lims-detail-label">تاریخ بایگانی</span>
+                    <strong dir="ltr">
+                        @result.ArchivedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                    </strong>
+                </div>
+            }
+
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(result.Description))
+        {
+            <div class="lims-form-section">
+                <h3 class="lims-form-section-title">توضیحات</h3>
+                <p>@result.Description</p>
+            </div>
+        }
+    </div>
+
+    <div class="lims-details-card">
+
+        <div class="lims-table-heading">
+            <div>
+                <h2>پارامترهای نتیجه</h2>
+                <p>مقادیر و مشخصات اندازه‌گیری‌شده</p>
+            </div>
+
+            <span class="lims-table-total">
+                @Model.Entries.Count پارامتر
+            </span>
+        </div>
+
+        @if (Model.Entries.Count == 0)
+        {
+            <div class="lims-empty">
+                <div class="lims-empty-icon">
+                    <span>P</span>
+                </div>
+                <h3>پارامتری ثبت نشده است</h3>
+                <p>هنوز پارامتری برای این نتیجه ثبت نشده است.</p>
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-wrapper">
+                <table class="lims-table">
+                    <thead>
+                        <tr>
+                            <th>پارامتر</th>
+                            <th>نوع مقدار</th>
+                            <th>مقدار</th>
+                            <th>عدم قطعیت</th>
+                            <th>روش</th>
+                            <th>توضیحات</th>
+
+                            @if (result.CanManageEntries)
+                            {
+                                <th>عملیات</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var entry in Model.Entries)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="lims-table-primary-text">
+                                        @entry.ParameterName
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @ValueTypeText(entry.ValueType)
+                                </td>
+
+                                <td dir="ltr">
+                                    @if (string.Equals(entry.ValueType, "Numeric", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        @(entry.NumericValue?.ToString() ?? "—")
+                                    }
+                                    else
+                                    {
+                                        @(entry.Value ?? "—")
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(entry.Unit))
+                                    {
+                                        <span>@entry.Unit</span>
+                                    }
+                                </td>
+
+                                <td dir="ltr">
+                                    @(entry.Uncertainty?.ToString() ?? "—")
+                                </td>
+
+                                <td>@(entry.Method ?? "—")</td>
+                                <td>@(entry.Notes ?? "—")</td>
+
+                                @if (result.CanManageEntries)
+                                {
+                                    <td>
+                                        <div class="lims-table-actions">
+                                            <button type="button"
+                                                    class="lims-btn lims-btn-outline lims-btn-sm"
+                                                    onclick="toggleEntryForm('@entry.Id')">
+                                                ویرایش
+                                            </button>
+
+                                            <form asp-area="Admin"
+                                                  asp-controller="Results"
+                                                  asp-action="RemoveEntry"
+                                                  asp-route-id="@result.Id"
+                                                  asp-route-entryId="@entry.Id"
+                                                  method="post"
+                                                  onsubmit="return confirm('آیا از حذف این پارامتر مطمئن هستید؟');">
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="lims-btn lims-btn-danger lims-btn-sm">
+                                                    حذف
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+
+                            @if (result.CanManageEntries)
+                            {
+                                <tr id="entry-form-@entry.Id"
+                                    style="display:none;">
+                                    <td colspan="@entryColumnCount">
+                                        <div class="lims-form-section">
+                                            <h3 class="lims-form-section-title">
+                                                ویرایش پارامتر
+                                            </h3>
+
+                                            <form asp-area="Admin"
+                                                  asp-controller="Results"
+                                                  asp-action="UpdateEntry"
+                                                  asp-route-id="@result.Id"
+                                                  asp-route-entryId="@entry.Id"
+                                                  method="post"
+                                                  class="lims-form">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <div class="lims-form-grid">
+
+                                                    <div class="lims-form-group">
+                                                        <label class="lims-form-label">
+                                                            نام پارامتر
+                                                        </label>
+                                                        <input name="ParameterName"
+                                                               value="@entry.ParameterName"
+                                                               class="lims-input"
+                                                               maxlength="150"
+                                                               required />
+                                                    </div>
+
+                                                    <div class="lims-form-group">
+                                                        <label class="lims-form-label">
+                                                            نوع مقدار
+                                                        </label>
+                                                        <select name="ValueType"
+                                                                class="lims-select"
+                                                                onchange="toggleNumericInput(this, 'edit-@entry.Id')">
+                                                            <option value="Numeric" selected="@(string.Equals(entry.ValueType, "Numeric", StringComparison.OrdinalIgnoreCase))">عددی</option>
+                                                            <option value="Text" selected="@(string.Equals(entry.ValueType, "Text", StringComparison.OrdinalIgnoreCase))">متنی</option>
+                                                            <option value="Boolean" selected="@(string.Equals(entry.ValueType, "Boolean", StringComparison.OrdinalIgnoreCase))">بولی</option>
+                                                            <option value="Date" selected="@(string.Equals(entry.ValueType, "Date", StringComparison.OrdinalIgnoreCase))">تاریخ</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <div class="lims-form-group"
+                                                         id="edit-@entry.Id">
+                                                        <label class="lims-form-label">
+                                                            مقدار عددی
+                                                        </label>
+                                                        <input name="NumericValue"
+                                                               value="@entry.NumericValue"
+                                                               type="number"
+                                                               step="any"
+                                                               class="lims-input" />
+                                                    </div>
+
+                                                    <div class="lims-form-group">
+                                                        <label class="lims-form-label">
+                                                            مقدار متنی
+                                                        </label>
+                                                        <input name="Value"
+                                                               value="@entry.Value"
+                                                               class="lims-input"
+                                                               maxlength="4000" />
+                                                    </div>
+
+                                                    <div class="lims-form-group">
+                                                        <label class="lims-form-label">
+                                                            واحد
+                                                        </label>
+                                                        <input name="Unit"
+                                                               value="@entry.Unit"
+                                                               class="lims-input"
+                                                               maxlength="50" />
+                                                    </div>
+
+                                                    <div class="lims-form-group">
+                                                        <label class="lims-form-label">
+                                                            عدم قطعیت
+                                                        </label>
+                                                        <input name="Uncertainty"
+                                                               value="@entry.Uncertainty"
+                                                               type="number"
+                                                               min="0"
+                                                               step="any"
+                                                               class="lims-input" />
+                                                    </div>
+
+                                                    <div class="lims-form-group">
+                                                        <label class="lims-form-label">
+                                                            روش
+                                                        </label>
+                                                        <input name="Method"
+                                                               value="@entry.Method"
+                                                               class="lims-input"
+                                                               maxlength="200" />
+                                                    </div>
+
+                                                    <div class="lims-form-group lims-form-group-full">
+                                                        <label class="lims-form-label">
+                                                            توضیحات
+                                                        </label>
+                                                        <textarea name="Notes"
+                                                                  class="lims-textarea"
+                                                                  maxlength="2000">@entry.Notes</textarea>
+                                                    </div>
+
+                                                </div>
+
+                                                <div class="lims-form-actions">
+                                                    <button type="submit"
+                                                            class="lims-btn lims-btn-primary">
+                                                        ذخیره پارامتر
+                                                    </button>
+
+                                                    <button type="button"
+                                                            class="lims-btn lims-btn-secondary"
+                                                            onclick="toggleEntryForm('@entry.Id')">
+                                                        انصراف
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (result.CanManageEntries)
+        {
+            <div class="lims-form-section">
+                <h3 class="lims-form-section-title">افزودن پارامتر جدید</h3>
+
+                <p class="lims-form-section-description">
+                    مشخصات پارامتر و مقدار اندازه‌گیری‌شده را وارد کنید.
+                </p>
+
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="AddEntry"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      class="lims-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="lims-form-grid">
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label">نام پارامتر</label>
+                            <input name="ParameterName"
+                                   class="lims-input"
+                                   maxlength="150"
+                                   required
+                                   placeholder="مثلاً pH" />
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label">نوع مقدار</label>
+                            <select name="ValueType"
+                                    class="lims-select"
+                                    onchange="toggleNumericInput(this, 'new-numeric')">
+                                <option value="Numeric">عددی</option>
+                                <option value="Text">متنی</option>
+                                <option value="Boolean">بولی</option>
+                                <option value="Date">تاریخ</option>
+                            </select>
+                        </div>
+
+                        <div class="lims-form-group" id="new-numeric">
+                            <label class="lims-form-label">مقدار عددی</label>
+                            <input name="NumericValue"
+                                   type="number"
+                                   step="any"
+                                   class="lims-input" />
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label">مقدار</label>
+                            <input name="Value"
+                                   class="lims-input"
+                                   maxlength="4000"
+                                   placeholder="مقدار متنی، بولی یا تاریخ" />
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label">واحد</label>
+                            <input name="Unit"
+                                   class="lims-input"
+                                   maxlength="50"
+                                   placeholder="مثلاً ppm" />
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label">عدم قطعیت</label>
+                            <input name="Uncertainty"
+                                   type="number"
+                                   min="0"
+                                   step="any"
+                                   class="lims-input" />
+                        </div>
+
+                        <div class="lims-form-group">
+                            <label class="lims-form-label">روش</label>
+                            <input name="Method"
+                                   class="lims-input"
+                                   maxlength="200" />
+                        </div>
+
+                        <div class="lims-form-group lims-form-group-full">
+                            <label class="lims-form-label">توضیحات</label>
+                            <textarea name="Notes"
+                                      class="lims-textarea"
+                                      rows="3"
+                                      maxlength="2000"></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="lims-form-actions">
+                        <button type="submit"
+                                class="lims-btn lims-btn-primary">
+                            افزودن پارامتر
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="lims-details-card">
+
+        <div class="lims-section-heading">
+            <h2>گردش کار نتیجه</h2>
+        </div>
+
+        <div class="lims-alert lims-alert-info">
+            <div>
+                <strong>وضعیت فعلی: @StatusText(result.Status)</strong>
+                <p>
+                    عملیات قابل انجام بر اساس وضعیت فعلی نتیجه نمایش داده شده‌اند.
+                </p>
+            </div>
+        </div>
+
+        <div class="lims-sample-action-buttons">
+
+            @if (Model.CanSubmit)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="Submit"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      onsubmit="return confirm('نتیجه برای بررسی ارسال شود؟');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        ارسال برای بررسی
+                    </button>
+                </form>
+            }
+
+            @if (Model.CanStartReview)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="StartReview"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      onsubmit="return confirm('بررسی این نتیجه آغاز شود؟');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        شروع بررسی
+                    </button>
+                </form>
+            }
+
+            @if (Model.CanApprove)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="Approve"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      class="lims-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="lims-form-group">
+                        <label class="lims-form-label">توضیحات تأیید</label>
+                        <textarea name="Comments"
+                                  class="lims-textarea"
+                                  rows="2"
+                                  maxlength="2000"></textarea>
+                    </div>
+
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        تأیید نتیجه
+                    </button>
+                </form>
+            }
+
+            @if (Model.CanReject)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="Reject"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      class="lims-form"
+                      onsubmit="return confirm('آیا از رد این نتیجه مطمئن هستید؟');">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="lims-form-group">
+                        <label class="lims-form-label">
+                            دلیل رد
+                            <span class="lims-required">*</span>
+                        </label>
+
+                        <textarea name="Reason"
+                                  class="lims-textarea"
+                                  rows="2"
+                                  maxlength="2000"
+                                  required></textarea>
+                    </div>
+
+                    <button type="submit" class="lims-btn lims-btn-danger">
+                        رد نتیجه
+                    </button>
+                </form>
+            }
+
+            @if (Model.CanReturnToDraft)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="ReturnToDraft"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      onsubmit="return confirm('نتیجه به وضعیت پیش‌نویس بازگردانده شود؟');">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-secondary">
+                        بازگشت به پیش‌نویس
+                    </button>
+                </form>
+            }
+
+            @if (Model.CanArchive)
+            {
+                <form asp-area="Admin"
+                      asp-controller="Results"
+                      asp-action="Archive"
+                      asp-route-id="@result.Id"
+                      method="post"
+                      onsubmit="return confirm('نتیجه بایگانی شود؟');">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="lims-btn lims-btn-secondary">
+                        بایگانی نتیجه
+                    </button>
+                </form>
+            }
+
+            @if (result.IsReadOnly)
+            {
+                <p class="lims-form-hint">
+                    این نتیجه بایگانی شده و فقط به صورت خواندنی قابل مشاهده است.
+                </p>
+            }
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleEntryForm(id) {
+            const row = document.getElementById("entry-form-" + id);
+
+            if (!row) return;
+
+            row.style.display =
+                row.style.display === "none" ? "table-row" : "none";
+        }
+
+        function toggleNumericInput(select, containerId) {
+            const container = document.getElementById(containerId);
+
+            if (!container) return;
+
+            container.style.display =
+                select.value === "Numeric" ? "" : "none";
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            document.querySelectorAll("select[name='ValueType']").forEach(select => {
+                const containerId = select.getAttribute("onchange")
+                    ?.match(/'([^']+)'/)?.[1];
+
+                if (containerId) {
+                    toggleNumericInput(select, containerId);
+                }
+            });
+        });
+    </script>
+}
+
+
+

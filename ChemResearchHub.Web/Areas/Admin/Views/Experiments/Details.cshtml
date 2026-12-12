@@ -1,0 +1,561 @@
+﻿@using System.Globalization
+@model ChemResearchHub.Web.Models.Lims.ExperimentViewModel
+
+@{
+    ViewData["Title"] = "جزئیات آزمایش";
+
+    var persianCulture = CultureInfo.GetCultureInfo("fa-IR");
+
+    var isArchived = Model.Status == "Archived";
+    var isCancelled = Model.Status == "Cancelled";
+    var isCompleted = Model.Status == "Completed";
+
+    var statusText = Model.Status switch
+    {
+        "Planned" => "برنامه‌ریزی‌شده",
+        "InProgress" => "در حال انجام",
+        "Completed" => "تکمیل‌شده",
+        "Cancelled" => "لغوشده",
+        "Archived" => "بایگانی‌شده",
+        _ => Model.Status
+    };
+
+    var statusClass = Model.Status switch
+    {
+        "Planned" => "lims-badge-info",
+        "InProgress" => "lims-badge-warning",
+        "Completed" => "lims-badge-success",
+        "Cancelled" => "lims-badge-danger",
+        "Archived" => "lims-badge-neutral",
+        _ => "lims-badge-neutral"
+    };
+
+    var workflowSteps = new[]
+    {
+        new { Status = "Planned", Title = "برنامه‌ریزی آزمایش" },
+        new { Status = "InProgress", Title = "اجرای آزمایش" },
+        new { Status = "Completed", Title = "تکمیل آزمایش" }
+    };
+
+    var currentWorkflowIndex = Array.FindIndex(
+        workflowSteps,
+        x => x.Status == Model.Status);
+
+    var isWorkflowFinished = isCompleted || isCancelled || isArchived;
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-details-page lims-experiments-page">
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            <div>
+                <strong>عملیات موفق</strong>
+                <p>@successMessage</p>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>خطا</strong>
+                <p>@errorMessage</p>
+            </div>
+        </div>
+    }
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">EXPERIMENT MANAGEMENT</div>
+            <h1>جزئیات آزمایش</h1>
+            <p>
+                @Model.Title
+                <span class="lims-reference">@Model.ExperimentCode</span>
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+
+            @if (Model.CanEdit)
+            {
+                <a asp-area="Admin"
+                   asp-controller="Experiments"
+                   asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="lims-btn lims-btn-primary">
+                    ویرایش اطلاعات
+                </a>
+            }
+
+            <a asp-area="Admin"
+               asp-controller="Experiments"
+               asp-action="Index"
+               asp-route-laboratoryId="@Model.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+
+        </div>
+    </div>
+
+    <div class="lims-experiment-summary">
+
+        <div class="lims-experiment-summary-main">
+
+            <div class="lims-experiment-summary-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3" />
+                    <path d="M8 14h8M10 17h4" />
+                </svg>
+            </div>
+
+            <div>
+                <span class="lims-experiment-summary-label">
+                    کد آزمایش
+                </span>
+
+                <strong class="lims-reference">
+                    @Model.ExperimentCode
+                </strong>
+
+                <span class="lims-experiment-summary-title">
+                    @Model.Title
+                </span>
+            </div>
+        </div>
+
+        <div class="lims-experiment-summary-badges">
+            <span class="lims-badge @statusClass">
+                <span class="lims-badge-dot"></span>
+                @statusText
+            </span>
+        </div>
+
+    </div>
+
+    @if (isArchived)
+    {
+        <div class="lims-alert lims-alert-warning">
+            <div>
+                <strong>آزمایش بایگانی شده است.</strong>
+                <p>
+                    این آزمایش در وضعیت بایگانی قرار دارد و امکان انجام عملیات روی آن وجود ندارد.
+                </p>
+            </div>
+        </div>
+    }
+    else if (isCancelled)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>آزمایش لغو شده است.</strong>
+                <p>
+                    این آزمایش لغو شده و امکان ادامه گردش کار آن وجود ندارد.
+                </p>
+            </div>
+        </div>
+    }
+    else if (isCompleted)
+    {
+        <div class="lims-alert lims-alert-success">
+            <div>
+                <strong>آزمایش با موفقیت تکمیل شده است.</strong>
+                <p>
+                    اجرای آزمایش به پایان رسیده است. در صورت نیاز می‌توانید آن را بایگانی کنید.
+                </p>
+            </div>
+        </div>
+    }
+
+    <div class="lims-details-card lims-experiment-workflow-card">
+
+        <div class="lims-section-heading">
+            <div>
+                <h2>گردش کار آزمایش</h2>
+                <p>مراحل اجرای آزمایش در سامانه LIMS</p>
+            </div>
+
+            @if (isWorkflowFinished)
+            {
+                <span class="lims-badge @(isCancelled ? "lims-badge-danger" : "lims-badge-success")">
+                    @(isCancelled ? "فرآیند متوقف شده" : "فرآیند تکمیل شده")
+                </span>
+            }
+            else
+            {
+                <span class="lims-badge lims-badge-primary">
+                    مرحله @(currentWorkflowIndex + 1) از @workflowSteps.Length
+                </span>
+            }
+        </div>
+
+        @if (!isCancelled)
+        {
+            <div class="lims-experiment-workflow-steps">
+
+                @for (var i = 0; i < workflowSteps.Length; i++)
+                {
+                    var step = workflowSteps[i];
+
+                    var isCompletedStep = currentWorkflowIndex >= 0
+                        ? i < currentWorkflowIndex || isCompleted || isArchived
+                        : false;
+
+                    var isCurrentStep = i == currentWorkflowIndex
+                        && !isArchived;
+
+                    var stepClass = isCompletedStep
+                        ? "is-completed"
+                        : isCurrentStep
+                            ? "is-current"
+                            : "is-pending";
+
+                    <div class="lims-experiment-workflow-step @stepClass">
+
+                        <div class="lims-experiment-workflow-marker">
+                            @if (isCompletedStep)
+                            {
+                                <span>✓</span>
+                            }
+                            else
+                            {
+                                <span>@(i + 1)</span>
+                            }
+                        </div>
+
+                        <span class="lims-experiment-workflow-title">
+                            @step.Title
+                        </span>
+
+                    </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="lims-workflow-rejected">
+                این آزمایش پیش از تکمیل فرآیند لغو شده است.
+            </div>
+        }
+
+    </div>
+
+    <div class="lims-details-card">
+
+        <div class="lims-section-heading">
+            <div>
+                <h2>اطلاعات آزمایش</h2>
+                <p>مشخصات و اطلاعات ثبت‌شده برای این آزمایش</p>
+            </div>
+        </div>
+
+        <div class="lims-details-grid">
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">عنوان آزمایش</span>
+                <span class="lims-detail-value">@Model.Title</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کد آزمایش</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @Model.ExperimentCode
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">وضعیت</span>
+                <span class="lims-detail-value">
+                    <span class="lims-badge @statusClass">
+                        @statusText
+                    </span>
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه آزمایشگاه</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @Model.LaboratoryId
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه نمونه مرتبط</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @Model.SampleId
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">ایجادکننده آزمایش</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @Model.CreatedByUserId
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">مسئول آزمایش</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(string.IsNullOrWhiteSpace(Model.AssignedToUserId)
+                        ? "تخصیص داده نشده"
+                        : Model.AssignedToUserId)
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ ایجاد</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @Model.CreatedAt.ToLocalTime()
+                    .ToString("yyyy/MM/dd HH:mm", persianCulture)
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">آخرین به‌روزرسانی</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.UpdatedAt?.ToLocalTime()
+                        .ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ شروع</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.StartedAt?.ToLocalTime()
+                        .ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ تکمیل</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.CompletedAt?.ToLocalTime()
+                        .ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ بایگانی</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.ArchivedAt?.ToLocalTime()
+                        .ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item lims-detail-item-full">
+                <span class="lims-detail-label">توضیحات</span>
+                <span class="lims-detail-value">
+                    @(string.IsNullOrWhiteSpace(Model.Description)
+                        ? "توضیحاتی ثبت نشده است."
+                        : Model.Description)
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+    @if (!isArchived)
+    {
+        <div class="lims-details-card lims-experiment-operations-card">
+
+            <div class="lims-section-heading">
+                <div>
+                    <h2>عملیات آزمایش</h2>
+                    <p>عملیات مجاز بر اساس وضعیت فعلی آزمایش</p>
+                </div>
+            </div>
+
+            @if (Model.CanStart || Model.CanComplete || Model.CanArchive)
+            {
+                <div class="lims-experiment-operation-section">
+
+                    <h3 class="lims-experiment-operation-title">
+                        گردش کار آزمایش
+                    </h3>
+
+                    <div class="lims-sample-action-buttons">
+
+                        @if (Model.CanStart)
+                        {
+                            <form asp-area="Admin"
+                                  asp-controller="Experiments"
+                                  asp-action="Start"
+                                  asp-route-id="@Model.Id"
+                                  method="post"
+                                  onsubmit="return confirm('اجرای آزمایش شروع شود؟');">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="lims-btn lims-btn-primary">
+                                    شروع آزمایش
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.CanComplete)
+                        {
+                            <form asp-area="Admin"
+                                  asp-controller="Experiments"
+                                  asp-action="Complete"
+                                  asp-route-id="@Model.Id"
+                                  method="post"
+                                  onsubmit="return confirm('آزمایش تکمیل شود؟');">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="lims-btn lims-btn-success">
+                                    تکمیل آزمایش
+                                </button>
+                            </form>
+                        }
+
+                        @if (Model.CanArchive)
+                        {
+                            <form asp-area="Admin"
+                                  asp-controller="Experiments"
+                                  asp-action="Archive"
+                                  asp-route-id="@Model.Id"
+                                  method="post"
+                                  onsubmit="return confirm('آزمایش بایگانی شود؟ این عملیات قابل بازگشت نیست.');">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="lims-btn lims-btn-secondary">
+                                    بایگانی آزمایش
+                                </button>
+                            </form>
+                        }
+
+                    </div>
+                </div>
+            }
+
+            @if (Model.CanAssign)
+            {
+                <div class="lims-experiment-operation-section">
+
+                    <h3 class="lims-experiment-operation-title">
+                        تخصیص مسئول آزمایش
+                    </h3>
+
+                    <form asp-area="Admin"
+                          asp-controller="Experiments"
+                          asp-action="Assign"
+                          asp-route-id="@Model.Id"
+                          method="post"
+                          class="lims-experiment-assign-form">
+
+                        @Html.AntiForgeryToken()
+
+                        <div class="lims-form-group">
+                            <label for="UserId" class="lims-form-label">
+                                شناسه کاربر مسئول
+                                <span class="lims-required">*</span>
+                            </label>
+
+                            <input id="UserId"
+                                   name="UserId"
+                                   class="lims-input"
+                                   maxlength="150"
+                                   required
+                                   value="@Model.AssignedToUserId"
+                                   dir="ltr"
+                                   placeholder="User ID" />
+                        </div>
+
+                        <div class="lims-experiment-assign-actions">
+                            <button type="submit"
+                                    class="lims-btn lims-btn-primary">
+                                @(string.IsNullOrWhiteSpace(Model.AssignedToUserId)
+                                    ? "تخصیص آزمایش"
+                                    : "تغییر مسئول")
+                            </button>
+                        </div>
+
+                    </form>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.AssignedToUserId))
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Experiments"
+                              asp-action="Unassign"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              class="lims-experiment-unassign-form"
+                              onsubmit="return confirm('تخصیص این آزمایش لغو شود؟');">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-secondary lims-btn-sm">
+                                لغو تخصیص مسئول
+                            </button>
+                        </form>
+                    }
+
+                </div>
+            }
+
+            @if (Model.CanCancel)
+            {
+                <div class="lims-experiment-operation-section lims-experiment-cancel-section">
+
+                    <h3 class="lims-experiment-operation-title">
+                        لغو آزمایش
+                    </h3>
+
+                    <p class="lims-form-hint">
+                        در صورت توقف یا عدم امکان ادامه آزمایش، دلیل لغو را ثبت کنید.
+                    </p>
+
+                    <form asp-area="Admin"
+                          asp-controller="Experiments"
+                          asp-action="Cancel"
+                          asp-route-id="@Model.Id"
+                          method="post"
+                          onsubmit="return confirm('آزمایش لغو شود؟ این عملیات قابل بازگشت نیست.');">
+
+                        @Html.AntiForgeryToken()
+
+                        <div class="lims-form-group">
+                            <label for="Reason" class="lims-form-label">
+                                دلیل لغو
+                                <span class="lims-required">*</span>
+                            </label>
+
+                            <textarea id="Reason"
+                                      name="Reason"
+                                      class="lims-textarea"
+                                      rows="3"
+                                      maxlength="1000"
+                                      required
+                                      placeholder="دلیل لغو آزمایش را وارد کنید..."></textarea>
+                        </div>
+
+                        <div class="lims-form-actions">
+                            <button type="submit"
+                                    class="lims-btn lims-btn-danger">
+                                لغو آزمایش
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            }
+
+        </div>
+    }
+
+</div>

@@ -1,0 +1,360 @@
+﻿@using System.Globalization
+@model ChemResearchHub.Web.Models.Lims.ExperimentsIndexViewModel
+
+@{
+    ViewData["Title"] = "مدیریت آزمایش‌ها";
+
+    var persianCulture = CultureInfo.GetCultureInfo("fa-IR");
+
+    var selectedLaboratory = Model.Laboratories
+        .FirstOrDefault(x => x.Id == Model.SelectedLaboratoryId);
+
+    string GetStatusText(string status) => status switch
+    {
+        "Planned" => "برنامه‌ریزی‌شده",
+        "InProgress" => "در حال انجام",
+        "Completed" => "تکمیل‌شده",
+        "Cancelled" => "لغوشده",
+        "Archived" => "بایگانی‌شده",
+        _ => status
+    };
+
+    string GetStatusClass(string status) => status switch
+    {
+        "Planned" => "lims-badge-info",
+        "InProgress" => "lims-badge-warning",
+        "Completed" => "lims-badge-success",
+        "Cancelled" => "lims-badge-danger",
+        "Archived" => "lims-badge-neutral",
+        _ => "lims-badge-neutral"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page lims-experiments-page">
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">EXPERIMENT MANAGEMENT</div>
+            <h1>مدیریت آزمایش‌ها</h1>
+            <p>
+                ثبت، مشاهده و پیگیری آزمایش‌های تعریف‌شده در آزمایشگاه‌ها
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+            @if (Model.SelectedLaboratoryId.HasValue)
+            {
+                <div class="lims-header-count">
+                    <span class="lims-header-count-number">
+                        @Model.TotalCount.ToString("N0", persianCulture)
+                    </span>
+                    <span>آزمایش</span>
+                </div>
+
+                <a asp-area="Admin"
+                   asp-controller="Experiments"
+                   asp-action="Create"
+                   asp-route-laboratoryId="@Model.SelectedLaboratoryId"
+                   class="lims-btn lims-btn-primary">
+                    ثبت آزمایش جدید
+                </a>
+            }
+
+            <a asp-area="Admin"
+               asp-controller="Lims"
+               asp-action="Index"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به مدیریت LIMS
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            <div>
+                <strong>عملیات موفق</strong>
+                <p>@successMessage</p>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>خطا</strong>
+                <p>@errorMessage</p>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>خطا در دریافت اطلاعات</strong>
+                <p>@Model.ErrorMessage</p>
+            </div>
+        </div>
+    }
+
+    <div class="lims-filter-card lims-experiments-filter">
+
+        <div class="lims-card-heading">
+            <div>
+                <h2>انتخاب آزمایشگاه</h2>
+                <p>
+                    برای مشاهده آزمایش‌ها، آزمایشگاه موردنظر را انتخاب کنید.
+                </p>
+            </div>
+        </div>
+
+        <form asp-area="Admin"
+              asp-controller="Experiments"
+              asp-action="Index"
+              method="get"
+              class="lims-filter-form">
+
+            <div class="lims-form-group">
+                <label for="laboratoryId" class="lims-form-label">
+                    آزمایشگاه
+                </label>
+
+                <select id="laboratoryId"
+                        name="laboratoryId"
+                        class="lims-select">
+
+                    <option value="">انتخاب آزمایشگاه</option>
+
+                    @foreach (var laboratory in Model.Laboratories)
+                    {
+                        <option value="@laboratory.Id"
+                                selected="@(Model.SelectedLaboratoryId == laboratory.Id)">
+                            @laboratory.Name (@laboratory.Code)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="lims-filter-actions">
+                <button type="submit"
+                        class="lims-btn lims-btn-primary">
+                    نمایش آزمایش‌ها
+                </button>
+
+                @if (Model.SelectedLaboratoryId.HasValue)
+                {
+                    <a asp-area="Admin"
+                       asp-controller="Experiments"
+                       asp-action="Index"
+                       class="lims-btn lims-btn-secondary">
+                        پاک کردن انتخاب
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+
+    @if (Model.SelectedLaboratoryId is null)
+    {
+        <div class="lims-empty">
+            <div class="lims-empty-icon">
+                <svg viewBox="0 0 24 24"
+                     width="30"
+                     height="30"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3" />
+                    <path d="M8 14h8M10 17h4" />
+                </svg>
+            </div>
+
+            <h3>ابتدا یک آزمایشگاه انتخاب کنید</h3>
+
+            <p>
+                فهرست آزمایش‌ها بر اساس آزمایشگاه انتخاب‌شده نمایش داده می‌شود.
+                برای شروع، یک آزمایشگاه را از بخش بالا انتخاب کنید.
+            </p>
+        </div>
+    }
+    else if (Model.Experiments.Count == 0)
+    {
+        <div class="lims-empty">
+            <div class="lims-empty-icon">
+                <svg viewBox="0 0 24 24"
+                     width="30"
+                     height="30"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3" />
+                    <path d="M8 14h8M10 17h4" />
+                </svg>
+            </div>
+
+            <h3>هنوز آزمایشی ثبت نشده است</h3>
+
+            <p>
+                برای آزمایشگاه
+                <strong>@selectedLaboratory?.Name</strong>
+                هنوز آزمایشی در سامانه ثبت نشده است.
+            </p>
+
+            <a asp-area="Admin"
+               asp-controller="Experiments"
+               asp-action="Create"
+               asp-route-laboratoryId="@Model.SelectedLaboratoryId"
+               class="lims-btn lims-btn-primary">
+                ثبت اولین آزمایش
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="lims-table-card">
+
+            <div class="lims-table-heading">
+                <div>
+                    <h2>فهرست آزمایش‌ها</h2>
+                    <p>
+                        آزمایش‌های ثبت‌شده در آزمایشگاه
+                        <strong>@selectedLaboratory?.Name</strong>
+                    </p>
+                </div>
+
+                <div class="lims-experiments-table-heading-actions">
+                    <span class="lims-table-total">
+                        @Model.TotalCount.ToString("N0", persianCulture) آزمایش
+                    </span>
+
+                    <a asp-area="Admin"
+                       asp-controller="Experiments"
+                       asp-action="Create"
+                       asp-route-laboratoryId="@Model.SelectedLaboratoryId"
+                       class="lims-btn lims-btn-primary lims-btn-sm">
+                        ثبت آزمایش جدید
+                    </a>
+                </div>
+            </div>
+
+            <div class="lims-table-wrapper">
+                <table class="lims-table lims-experiments-table">
+                    <thead>
+                        <tr>
+                            <th>کد آزمایش</th>
+                            <th>عنوان آزمایش</th>
+                            <th>شناسه نمونه</th>
+                            <th>وضعیت</th>
+                            <th>مسئول آزمایش</th>
+                            <th>تاریخ ایجاد</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var experiment in Model.Experiments)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="lims-reference">
+                                        @experiment.ExperimentCode
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="lims-table-primary-text">
+                                        @experiment.Title
+                                    </span>
+
+                                    @if (!string.IsNullOrWhiteSpace(experiment.Description))
+                                    {
+                                        <span class="lims-table-secondary-text">
+                                            @experiment.Description
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="lims-experiment-id" dir="ltr">
+                                        @experiment.SampleId
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="lims-badge @GetStatusClass(experiment.Status)">
+                                        <span class="lims-badge-dot"></span>
+                                        @GetStatusText(experiment.Status)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(experiment.AssignedToUserId))
+                                    {
+                                        <span class="lims-experiment-user" dir="ltr">
+                                            @experiment.AssignedToUserId
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="lims-table-muted">
+                                            تخصیص داده نشده
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span dir="ltr">
+                                        @experiment.CreatedAt.ToLocalTime()
+                                        .ToString("yyyy/MM/dd HH:mm", persianCulture)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a asp-area="Admin"
+                                       asp-controller="Experiments"
+                                       asp-action="Details"
+                                       asp-route-id="@experiment.Id"
+                                       class="lims-table-link">
+                                        مشاهده جزئیات
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="lims-info-card">
+        <div class="lims-info-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 8h.01" />
+            </svg>
+        </div>
+
+        <div>
+            <h3>درباره آزمایش‌ها</h3>
+            <p>
+                اطلاعات این صفحه مستقیماً از API مستقل سامانه LIMS دریافت می‌شود.
+                وضعیت آزمایش‌ها بر اساس گردش کار تعریف‌شده در سرویس مرکزی مدیریت می‌شود.
+            </p>
+        </div>
+    </div>
+
+</div>

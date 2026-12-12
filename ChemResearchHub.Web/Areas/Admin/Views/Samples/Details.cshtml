@@ -1,0 +1,615 @@
+﻿@using System.Globalization
+@model ChemResearchHub.Web.Models.Lims.SampleViewModel
+
+@{
+    ViewData["Title"] = "جزئیات نمونه";
+
+    var persianCulture = CultureInfo.GetCultureInfo("fa-IR");
+
+    var canEdit = Model.Status is "Registered"
+        or "Received"
+        or "InPreparation"
+        or "ReadyForAnalysis";
+
+    var canAssign = Model.Status is not "Rejected"
+        and not "AnalysisCompleted"
+        and not "Archived";
+
+    var canReject = Model.Status is not "Rejected"
+        and not "AnalysisCompleted"
+        and not "Archived";
+
+    var canArchive = Model.Status is "AnalysisCompleted" or "Rejected";
+    var isArchived = Model.Status == "Archived";
+    var isRejected = Model.Status == "Rejected";
+
+    var statusText = Model.Status switch
+    {
+        "Registered" => "ثبت‌شده",
+        "Received" => "دریافت‌شده",
+        "InPreparation" => "در حال آماده‌سازی",
+        "ReadyForAnalysis" => "آماده آنالیز",
+        "UnderAnalysis" => "در حال آنالیز",
+        "AnalysisCompleted" => "آنالیز تکمیل‌شده",
+        "Rejected" => "ردشده",
+        "Archived" => "بایگانی‌شده",
+        _ => Model.Status
+    };
+
+    var statusClass = Model.Status switch
+    {
+        "Registered" => "lims-badge-info",
+        "Received" => "lims-badge-info",
+        "InPreparation" => "lims-badge-warning",
+        "ReadyForAnalysis" => "lims-badge-primary",
+        "UnderAnalysis" => "lims-badge-warning",
+        "AnalysisCompleted" => "lims-badge-success",
+        "Rejected" => "lims-badge-danger",
+        "Archived" => "lims-badge-neutral",
+        _ => "lims-badge-neutral"
+    };
+
+    var priorityText = Model.Priority switch
+    {
+        "Low" => "کم",
+        "Normal" => "عادی",
+        "High" => "زیاد",
+        "Urgent" => "فوری",
+        _ => Model.Priority
+    };
+
+    var priorityClass = Model.Priority switch
+    {
+        "Low" => "lims-badge-neutral",
+        "Normal" => "lims-badge-info",
+        "High" => "lims-badge-warning",
+        "Urgent" => "lims-badge-danger",
+        _ => "lims-badge-neutral"
+    };
+
+    var workflowSteps = new[]
+    {
+        new { Status = "Registered", Title = "ثبت نمونه" },
+        new { Status = "Received", Title = "دریافت نمونه" },
+        new { Status = "InPreparation", Title = "آماده‌سازی" },
+        new { Status = "ReadyForAnalysis", Title = "آماده آنالیز" },
+        new { Status = "UnderAnalysis", Title = "آنالیز" },
+        new { Status = "AnalysisCompleted", Title = "تکمیل آنالیز" }
+    };
+
+    var currentWorkflowIndex = Array.FindIndex(
+        workflowSteps,
+        x => x.Status == Model.Status);
+
+    var isWorkflowFinished = Model.Status is "AnalysisCompleted"
+        or "Rejected"
+        or "Archived";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-details-page lims-samples-page">
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">
+            <div>
+                <strong>عملیات موفق</strong>
+                <p>@successMessage</p>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>خطا</strong>
+                <p>@errorMessage</p>
+            </div>
+        </div>
+    }
+
+    <div class="lims-header">
+        <div>
+            <div class="lims-eyebrow">SAMPLE MANAGEMENT</div>
+            <h1>جزئیات نمونه</h1>
+            <p>
+                @Model.Name
+                <span class="lims-reference">@Model.SampleCode</span>
+            </p>
+        </div>
+
+        <div class="lims-header-actions">
+
+            @if (canEdit)
+            {
+                <a asp-area="Admin"
+                   asp-controller="Samples"
+                   asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="lims-btn lims-btn-primary">
+                    ویرایش اطلاعات
+                </a>
+            }
+
+            <a asp-area="Admin"
+               asp-controller="Samples"
+               asp-action="Index"
+               asp-route-laboratoryId="@Model.LaboratoryId"
+               class="lims-btn lims-btn-secondary">
+                بازگشت به فهرست
+            </a>
+
+        </div>
+    </div>
+
+    <div class="lims-sample-summary">
+
+        <div class="lims-sample-summary-main">
+            <div class="lims-sample-summary-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 3h10v4l3 4v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8l3-4V3Z" />
+                    <path d="M7 7h10M8 15h8M10 18h4" />
+                </svg>
+            </div>
+
+            <div>
+                <span class="lims-sample-summary-label">کد نمونه</span>
+                <strong class="lims-reference">@Model.SampleCode</strong>
+                <span class="lims-sample-summary-name">@Model.Name</span>
+            </div>
+        </div>
+
+        <div class="lims-sample-summary-badges">
+            <span class="lims-badge @statusClass">
+                <span class="lims-badge-dot"></span>
+                @statusText
+            </span>
+
+            <span class="lims-badge @priorityClass">
+                اولویت: @priorityText
+            </span>
+        </div>
+    </div>
+
+    @if (isRejected)
+    {
+        <div class="lims-alert lims-alert-danger">
+            <div>
+                <strong>این نمونه رد شده است.</strong>
+                <p>
+                    @(string.IsNullOrWhiteSpace(Model.RejectionReason)
+                        ? "دلیلی برای رد نمونه ثبت نشده است."
+                        : Model.RejectionReason)
+                </p>
+            </div>
+        </div>
+    }
+
+    @if (isArchived)
+    {
+        <div class="lims-alert lims-alert-warning">
+            <div>
+                <strong>نمونه بایگانی شده است.</strong>
+                <p>
+                    این نمونه در وضعیت بایگانی قرار دارد و امکان انجام عملیات روی آن وجود ندارد.
+                </p>
+            </div>
+        </div>
+    }
+
+    <div class="lims-details-card lims-sample-workflow-card">
+
+        <div class="lims-section-heading">
+            <div>
+                <h2>گردش کار نمونه</h2>
+                <p>مراحل پردازش نمونه در آزمایشگاه</p>
+            </div>
+
+            @if (isWorkflowFinished)
+            {
+                <span class="lims-badge @(isRejected ? "lims-badge-danger" : "lims-badge-success")">
+                    @(isRejected ? "فرآیند متوقف شده" : "فرآیند تکمیل شده")
+                </span>
+            }
+            else
+            {
+                <span class="lims-badge lims-badge-primary">
+                    مرحله @(currentWorkflowIndex + 1) از @workflowSteps.Length
+                </span>
+            }
+        </div>
+
+        @if (!isRejected)
+        {
+            <div class="lims-workflow-steps">
+                @for (var i = 0; i < workflowSteps.Length; i++)
+                {
+                    var step = workflowSteps[i];
+
+                    var isCompleted = currentWorkflowIndex >= 0
+                        ? i < currentWorkflowIndex || Model.Status == "AnalysisCompleted" || isArchived
+                        : false;
+
+                    var isCurrent = i == currentWorkflowIndex
+                        && !isArchived;
+
+                    var stepClass = isCompleted
+                        ? "is-completed"
+                        : isCurrent
+                            ? "is-current"
+                            : "is-pending";
+
+                    <div class="lims-workflow-step @stepClass">
+                        <div class="lims-workflow-step-marker">
+                            @if (isCompleted)
+                            {
+                                <span>✓</span>
+                            }
+                            else
+                            {
+                                <span>@(i + 1)</span>
+                            }
+                        </div>
+
+                        <span class="lims-workflow-step-title">
+                            @step.Title
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="lims-workflow-rejected">
+                این نمونه پیش از تکمیل گردش کار رد شده است.
+            </div>
+        }
+    </div>
+
+    <div class="lims-details-card">
+
+        <div class="lims-section-heading">
+            <div>
+                <h2>اطلاعات نمونه</h2>
+                <p>مشخصات و اطلاعات ثبت‌شده برای این نمونه</p>
+            </div>
+        </div>
+
+        <div class="lims-details-grid">
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">نام نمونه</span>
+                <span class="lims-detail-value">@Model.Name</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کد نمونه</span>
+                <span class="lims-detail-value" dir="ltr">@Model.SampleCode</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">نوع نمونه</span>
+                <span class="lims-detail-value">@Model.Type</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">اولویت</span>
+                <span class="lims-detail-value">@priorityText</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">وضعیت</span>
+                <span class="lims-detail-value">
+                    <span class="lims-badge @statusClass">@statusText</span>
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">منبع نمونه</span>
+                <span class="lims-detail-value">
+                    @(string.IsNullOrWhiteSpace(Model.Source) ? "ثبت نشده" : Model.Source)
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">شناسه آزمایشگاه</span>
+                <span class="lims-detail-value" dir="ltr">@Model.LaboratoryId</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کاربر ثبت‌کننده</span>
+                <span class="lims-detail-value" dir="ltr">@Model.RegisteredByUserId</span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">کاربر مسئول</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(string.IsNullOrWhiteSpace(Model.AssignedToUserId)
+                        ? "تخصیص داده نشده"
+                        : Model.AssignedToUserId)
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ ثبت</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @Model.RegisteredAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture)
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ دریافت</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.ReceivedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">آخرین به‌روزرسانی</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.UpdatedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item">
+                <span class="lims-detail-label">تاریخ بایگانی</span>
+                <span class="lims-detail-value" dir="ltr">
+                    @(Model.ArchivedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", persianCulture) ?? "—")
+                </span>
+            </div>
+
+            <div class="lims-detail-item lims-detail-item-full">
+                <span class="lims-detail-label">توضیحات</span>
+                <span class="lims-detail-value">
+                    @(string.IsNullOrWhiteSpace(Model.Description)
+                        ? "توضیحاتی ثبت نشده است."
+                        : Model.Description)
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+    @if (!isArchived)
+    {
+        <div class="lims-details-card lims-sample-operations-card">
+
+            <div class="lims-section-heading">
+                <div>
+                    <h2>عملیات نمونه</h2>
+                    <p>عملیات مجاز بر اساس وضعیت فعلی نمونه</p>
+                </div>
+            </div>
+
+            <div class="lims-sample-operation-section">
+
+                <h3 class="lims-sample-operation-title">
+                    گردش کار آزمایشگاهی
+                </h3>
+
+                <div class="lims-sample-action-buttons">
+
+                    @if (Model.Status == "Registered")
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="Receive"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              onsubmit="return confirm('نمونه دریافت شود؟');">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-primary">
+                                دریافت نمونه
+                            </button>
+                        </form>
+                    }
+
+                    @if (Model.Status == "Received")
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="StartPreparation"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              onsubmit="return confirm('آماده‌سازی نمونه شروع شود؟');">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-primary">
+                                شروع آماده‌سازی
+                            </button>
+                        </form>
+                    }
+
+                    @if (Model.Status == "InPreparation")
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="MarkReadyForAnalysis"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              onsubmit="return confirm('نمونه برای آنالیز آماده اعلام شود؟');">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-primary">
+                                آماده برای آنالیز
+                            </button>
+                        </form>
+                    }
+
+                    @if (Model.Status == "ReadyForAnalysis")
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="StartAnalysis"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              onsubmit="return confirm('آنالیز نمونه شروع شود؟');">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-primary">
+                                شروع آنالیز
+                            </button>
+                        </form>
+                    }
+
+                    @if (Model.Status == "UnderAnalysis")
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="CompleteAnalysis"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              onsubmit="return confirm('آنالیز نمونه تکمیل شود؟');">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-success">
+                                تکمیل آنالیز
+                            </button>
+                        </form>
+                    }
+
+                    @if (canArchive)
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="Archive"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              onsubmit="return confirm('نمونه بایگانی شود؟ این عملیات قابل بازگشت نیست.');">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-secondary">
+                                بایگانی نمونه
+                            </button>
+                        </form>
+                    }
+
+                </div>
+            </div>
+
+            @if (canAssign)
+            {
+                <div class="lims-sample-operation-section">
+
+                    <h3 class="lims-sample-operation-title">
+                        تخصیص مسئول نمونه
+                    </h3>
+
+                    <form asp-area="Admin"
+                          asp-controller="Samples"
+                          asp-action="Assign"
+                          asp-route-id="@Model.Id"
+                          method="post"
+                          class="lims-sample-assign-form">
+
+                        @Html.AntiForgeryToken()
+
+                        <div class="lims-form-group">
+                            <label for="UserId" class="lims-form-label">
+                                شناسه کاربر مسئول
+                            </label>
+
+                            <input id="UserId"
+                                   name="UserId"
+                                   class="lims-input"
+                                   maxlength="256"
+                                   required
+                                   value="@Model.AssignedToUserId"
+                                   dir="ltr"
+                                   placeholder="User ID" />
+                        </div>
+
+                        <div class="lims-sample-assign-actions">
+                            <button type="submit"
+                                    class="lims-btn lims-btn-primary">
+                                @(string.IsNullOrWhiteSpace(Model.AssignedToUserId)
+                                    ? "تخصیص نمونه"
+                                    : "تغییر مسئول")
+                            </button>
+                        </div>
+                    </form>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.AssignedToUserId))
+                    {
+                        <form asp-area="Admin"
+                              asp-controller="Samples"
+                              asp-action="Unassign"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              class="lims-sample-unassign-form"
+                              onsubmit="return confirm('تخصیص این نمونه لغو شود؟');">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="lims-btn lims-btn-secondary lims-btn-sm">
+                                لغو تخصیص مسئول
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+
+            @if (canReject)
+            {
+                <div class="lims-sample-operation-section lims-sample-reject-section">
+
+                    <h3 class="lims-sample-operation-title">
+                        رد نمونه
+                    </h3>
+
+                    <p class="lims-form-hint">
+                        در صورت وجود مشکل، دلیل رد نمونه را ثبت کنید.
+                        این عملیات وضعیت نمونه را به «ردشده» تغییر می‌دهد.
+                    </p>
+
+                    <form asp-area="Admin"
+                          asp-controller="Samples"
+                          asp-action="Reject"
+                          asp-route-id="@Model.Id"
+                          method="post"
+                          onsubmit="return confirm('نمونه رد شود؟');">
+
+                        @Html.AntiForgeryToken()
+
+                        <div class="lims-form-group">
+                            <label for="Reason" class="lims-form-label">
+                                دلیل رد نمونه
+                                <span class="lims-required">*</span>
+                            </label>
+
+                            <textarea id="Reason"
+                                      name="Reason"
+                                      class="lims-textarea"
+                                      rows="3"
+                                      maxlength="1000"
+                                      required
+                                      placeholder="دلیل رد نمونه را وارد کنید..."></textarea>
+                        </div>
+
+                        <div class="lims-form-actions">
+                            <button type="submit"
+                                    class="lims-btn lims-btn-danger">
+                                رد نمونه
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            }
+
+        </div>
+    }
+</div>

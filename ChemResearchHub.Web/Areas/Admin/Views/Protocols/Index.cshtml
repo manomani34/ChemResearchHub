@@ -1,0 +1,214 @@
+﻿@model ChemResearchHub.Web.Models.Lims.ProtocolIndexViewModel
+
+@{
+    ViewData["Title"] = "مدیریت پروتکل‌ها";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/lims.css"
+          asp-append-version="true" />
+}
+
+<div class="lims-list-page">
+    <div class="lims-header">
+        <div>
+            <span class="lims-eyebrow">Laboratory Management</span>
+            <h1>مدیریت پروتکل‌ها</h1>
+            <p>مدیریت دستورالعمل‌ها، مراحل اجرایی و وضعیت پروتکل‌های آزمایشگاهی</p>
+        </div>
+
+        <div class="lims-header-actions">
+            <a asp-controller="Protocols"
+               asp-action="Create"
+               class="lims-btn lims-btn-primary">
+                ایجاد پروتکل جدید
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="lims-alert lims-alert-success">@successMessage</div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="lims-alert lims-alert-danger">@errorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="lims-alert lims-alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <div class="lims-toolbar">
+        <form asp-controller="Protocols"
+              asp-action="Index"
+              method="get"
+              class="lims-filter-card">
+
+            <div class="lims-filter-grid">
+                <div class="lims-form-group">
+                    <label class="lims-form-label" for="laboratoryId">
+                        آزمایشگاه
+                    </label>
+
+                    <select id="laboratoryId"
+                            name="laboratoryId"
+                            class="lims-select">
+                        <option value="">انتخاب آزمایشگاه</option>
+
+                        @foreach (var laboratory in Model.Laboratories)
+                        {
+                            if (Model.LaboratoryId == laboratory.Id)
+                            {
+                                <option value="@laboratory.Id" selected>
+                                    @laboratory.Name (@laboratory.Code)
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@laboratory.Id">
+                                    @laboratory.Name (@laboratory.Code)
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="lims-filter-actions">
+                    <button type="submit" class="lims-btn lims-btn-primary">
+                        نمایش پروتکل‌ها
+                    </button>
+
+                    <a asp-controller="Protocols"
+                       asp-action="Index"
+                       class="lims-btn lims-btn-secondary">
+                        پاک کردن فیلتر
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.LaboratoryId.HasValue)
+    {
+        <div class="lims-header-count">
+            تعداد پروتکل‌ها:
+            <span class="lims-header-count-number">@Model.TotalCount</span>
+        </div>
+
+        @if (Model.Protocols.Count == 0)
+        {
+            <div class="lims-empty">
+                <div class="lims-empty-icon">📋</div>
+                <h3>پروتکلی ثبت نشده است</h3>
+                <p>برای این آزمایشگاه هنوز پروتکلی ایجاد نشده است.</p>
+
+                <a asp-controller="Protocols"
+                   asp-action="Create"
+                   class="lims-btn lims-btn-primary">
+                    ایجاد اولین پروتکل
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="lims-table-card">
+                <div class="lims-table-heading">
+                    <h2>فهرست پروتکل‌ها</h2>
+                    <span class="lims-table-total">@Model.TotalCount مورد</span>
+                </div>
+
+                <div class="lims-table-wrapper">
+                    <table class="lims-table">
+                        <thead>
+                            <tr>
+                                <th>کد پروتکل</th>
+                                <th>عنوان</th>
+                                <th>نسخه</th>
+                                <th>وضعیت</th>
+                                <th>آخرین به‌روزرسانی</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var protocol in Model.Protocols)
+                            {
+                                var statusClass = protocol.Status.ToLowerInvariant() switch
+                                {
+                                    "active" => "lims-badge-success",
+                                    "deprecated" => "lims-badge-warning",
+                                    "archived" => "lims-badge-danger",
+                                    _ => "lims-badge-neutral"
+                                };
+
+                                var statusLabel = protocol.Status.ToLowerInvariant() switch
+                                {
+                                    "draft" => "پیش‌نویس",
+                                    "active" => "فعال",
+                                    "deprecated" => "منسوخ",
+                                    "archived" => "آرشیو شده",
+                                    _ => protocol.Status
+                                };
+
+                                <tr>
+                                    <td>
+                                        <strong>@protocol.ProtocolCode</strong>
+                                    </td>
+
+                                    <td>@protocol.Name</td>
+
+                                    <td>@(protocol.Version ?? "-")</td>
+
+                                    <td>
+                                        <span class="lims-badge @statusClass">
+                                            @statusLabel
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @protocol.UpdatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+                                    </td>
+
+                                    <td>
+                                        <div class="lims-table-actions">
+                                            <a asp-controller="Protocols"
+                                               asp-action="Details"
+                                               asp-route-id="@protocol.Id"
+                                               class="lims-btn lims-btn-sm lims-btn-primary">
+                                                جزئیات
+                                            </a>
+
+                                            @if (protocol.Status.Equals("draft", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <a asp-controller="Protocols"
+                                                   asp-action="Edit"
+                                                   asp-route-id="@protocol.Id"
+                                                   class="lims-btn lims-btn-sm lims-btn-secondary">
+                                                    ویرایش
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="lims-info-card">
+            <div class="lims-info-icon">ℹ</div>
+            <div>
+                <h3>انتخاب آزمایشگاه</h3>
+                <p>برای مشاهده پروتکل‌ها، ابتدا یک آزمایشگاه انتخاب کن.</p>
+            </div>
+        </div>
+    }
+</div>
